@@ -5300,7 +5300,86 @@ void main() {
 
         let scrollRafId = null;
         let lastScrollTs = 0;
+        let autoplayActive = false;
+        let autoplayCompletedOnce = false;
+        let autoplayRafId = null;
+        let lastAutoTs = 0;
+        let autoplayProgrammaticScroll = false;
+        let autoplayStartTimer = null;
+
+        function stopAutoplay() {
+            autoplayActive = false;
+            if (autoplayStartTimer) { clearTimeout(autoplayStartTimer); autoplayStartTimer = null; }
+            if (autoplayRafId !== null) { cancelAnimationFrame(autoplayRafId); autoplayRafId = null; }
+            lastAutoTs = 0;
+        }
+
+        function autoplayStep(now) {
+            if (!autoplayActive) {
+                autoplayRafId = null;
+                lastAutoTs = 0;
+                return;
+            }
+            if (document.hidden || document.body.classList.contains('modal-open') || effectiveReducedMotion()) {
+                stopAutoplay();
+                return;
+            }
+            const dt = Math.min(0.05, lastAutoTs ? (now - lastAutoTs) / 1000 : 0.016);
+            lastAutoTs = now;
+            const targetS = ACT_STOPS[2]; // 3.15 — settle gently on Act II Countdown
+            // Smooth pace: readable phrases (0..1.88 ~14s), brisk wormhole dive (1.88..2.65 ~1.7s), soft settle (2.65..3.15 ~1.5s)
+            const speed = goalScrollS < 1.88 ? 0.135 : (goalScrollS < 2.65 ? 0.48 : 0.34);
+            goalScrollS = Math.min(targetS, goalScrollS + speed * dt);
+            currentScrollS += (goalScrollS - currentScrollS) * (1 - Math.exp(-dt * 1000 / 85));
+            const top = Math.round((goalScrollS / SCROLL_MAX_S) * getScrollRange());
+            autoplayProgrammaticScroll = true;
+            window.scrollTo({ top, behavior: 'instant' });
+            autoplayProgrammaticScroll = false;
+            applyScrollVisuals(currentScrollS);
+
+            if (goalScrollS >= targetS - 0.002) {
+                goalScrollS = currentScrollS = targetS;
+                applyScrollVisuals(currentScrollS);
+                autoplayCompletedOnce = true;
+                stopAutoplay();
+                return;
+            }
+            autoplayRafId = requestAnimationFrame(autoplayStep);
+        }
+
+        function startAutoplayIfEligible() {
+            if (autoplayActive || autoplayCompletedOnce) return;
+            if (effectiveReducedMotion() || document.hidden || document.body.classList.contains('modal-open')) return;
+            if (goalScrollS >= ACT_STOPS[2] - 0.1) return;
+            autoplayActive = true;
+            lastAutoTs = 0;
+            autoplayRafId = requestAnimationFrame(autoplayStep);
+        }
+
+        // Immediately yield autoplay the moment a user interacts via wheel, touch, or scroll keys
+        ['wheel', 'touchmove'].forEach((evt) => {
+            window.addEventListener(evt, () => {
+                if (autoplayActive) stopAutoplay();
+            }, { passive: true });
+        });
+        window.addEventListener('keydown', (e) => {
+            if (autoplayActive && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(e.key)) {
+                stopAutoplay();
+            }
+        });
+        window.addEventListener('pointerdown', (e) => {
+            // Clicking outside controls / dragging scrollbar cancels autoplay without blocking orbit drag
+            if (autoplayActive && e.target && e.target.closest && e.target.closest('#scrollProgressRail, #skipCosmicBtn, #triggerBtn, #replayIntroBtn, #backToCountdownBtn, #replayBtn, #motionToggleBtn')) {
+                stopAutoplay();
+            }
+        }, { passive: true });
+
         function scrollTick(now) {
+            if (autoplayActive) {
+                scrollRafId = null;
+                lastScrollTs = 0;
+                return;
+            }
             if (document.body.classList.contains('modal-open')) {
                 scrollRafId = null;
                 lastScrollTs = 0;
@@ -5324,12 +5403,15 @@ void main() {
             }
         }
         function kickScrollLoop() {
+            if (autoplayProgrammaticScroll) return;
             if (scrollRafId === null && !document.body.classList.contains('modal-open')) {
                 scrollRafId = requestAnimationFrame(scrollTick);
             }
         }
 
         function scrollToAct(act, focusId) {
+            stopAutoplay();
+            if (act === 1) autoplayCompletedOnce = false;
             const targetS = ACT_STOPS[act] ?? 0;
             const top = Math.round((targetS / SCROLL_MAX_S) * getScrollRange());
             if (scrollFocusTimer) { clearTimeout(scrollFocusTimer); scrollFocusTimer = null; }
@@ -5353,6 +5435,8 @@ void main() {
             }
         }
         window.scrollToTechnoritiAct = scrollToAct;
+        window.stopTechnoritiAutoplay = stopAutoplay;
+        window.startTechnoritiAutoplay = startAutoplayIfEligible;
 
         railDots.forEach((dot) => {
             dot.addEventListener('click', () => {
@@ -5374,6 +5458,13 @@ void main() {
         // Initial frame render aligned to current scroll position
         goalScrollS = currentScrollS = getGoalSFromWindow();
         applyScrollVisuals(currentScrollS);
+        // Kick off gentle cinematic autoplay after initial arrival beat (yields immediately on user scroll)
+        if (goalScrollS < 0.25 && !effectiveReducedMotion()) {
+            autoplayStartTimer = setTimeout(() => {
+                autoplayStartTimer = null;
+                startAutoplayIfEligible();
+            }, 1400);
+        }
     </script>
 
     <!-- Fireworks Engine with Particle Physics, Starfields & Twigs -->
