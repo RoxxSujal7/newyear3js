@@ -1,0 +1,35 @@
+# Technoriti ’27 — Happy New Year 2027 Special Edition
+
+> A cinematic, interactive 3D WebGL Happy New Year 2027 experience dedicated to the entire Technoriti family at BCE Bhagalpur. Where Innovation Meets Imagination.
+
+## Core Information
+- **Title**: Technoriti ’27 — Happy New Year 2027
+- **Institution**: BCE Bhagalpur
+- **Tagline**: Where Innovation Meets Imagination
+- **Default Sender**: TECHNORITI CREW
+- **Target Event**: January 1, 2027 00:00:00 IST (Asia/Kolkata, UTC+05:30)
+- **License**: MIT License (original template by Yashraj Patil / Morningstar777-star)
+- **Upstream Repository**: https://github.com/Morningstar777-star/Happy-New-Year-2027
+
+## Interactive Journey Structure
+1. **Act I — The Cosmic Journey**:
+   - Three.js WebGL procedural wormhole tunnel with aurora-gold-violet shaders.
+   - Relativistic black hole simulation featuring gravitational lensing and blooming accretion disk.
+   - Kinetic Technoriti opening greeting sequence with a Skip-to-Countdown control and WebGL fallback.
+2. **Act II — The New Year Chronometer**:
+   - Liquid Glass 2.0 frosted countdown timer targeting January 1, 2027 00:00:00 IST (Asia/Kolkata).
+   - Pure-CSS northern lights aurora atmosphere with post-midnight auto-transition.
+   - Personalized greeting capsule supporting `?from=Name` (defaulting to `TECHNORITI CREW`).
+3. **Act III — The Grand Celebration**:
+   - Real-time Canvas 2D particle fireworks with HiDPI scaling, resize handling, twig silhouettes, and star twinkles.
+   - Animated SVG stroke calligraphy revealing "Happy New Year", shimmering golden `2027`, and `TECHNORITI ’27`.
+   - Rotating poetic highlights plus a dedicated "Read Letter" modal with the full Team Technoriti New Year note.
+4. **Personalized Sharing & Audio Controls**:
+   - Accessible mute/unmute audio toggle respecting browser autoplay restrictions.
+   - WhatsApp, X (Twitter), and Copy-Link sharing with pre-formatted Technoriti greeting copy.
+
+## Technical Architecture
+- **Rendering**: Three.js WebGL (v0.163.0), Canvas 2D particle engine, GLSL fragment and vertex shaders
+- **Animation**: GSAP (GreenSock Animation Platform v3.12.2), CSS3 keyframes, `prefers-reduced-motion` support
+- **Typography**: Cinzel, Instrument Serif, Plus Jakarta Sans
+- **Audio Engine**: Dual-stream HTML5 Audio (`start.mp3` / `celebration.mp3`) + zero-asset Web Audio tactile synthesizer
