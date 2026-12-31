@@ -97,6 +97,6 @@ Detailed documentation from the adaptation and QA phases lives under [`docs/`](d
 
 ## Credits & License
 
-Adapted for **Technoriti ’27 (BCE Bhagalpur)** from the open-source [Happy-New-Year-2027](https://github.com/Morningstar777-star/Happy-New-Year-2027) project created by **Yashraj Patil (`Morningstar777-star`)**.
+A project created by **Sujal Sah**.
 
 Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for full copyright and attribution details.
