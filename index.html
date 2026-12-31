@@ -105,20 +105,39 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Cinzel:wght@600;700&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
         /* --- RESET & BASICS --- */
         *, *::after, *::before { box-sizing: border-box; margin: 0; padding: 0; }
         html, body {
             width: 100%;
-            height: 100%;
-            overflow: hidden;
+            min-height: 100%;
+            height: auto;
+            overflow-y: auto;
             overflow-x: hidden;
+            scroll-behavior: auto;
             background-color: #02040a;
             font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
             color: #ffffff;
             -webkit-font-smoothing: antialiased;
+        }
+        body.modal-open {
+            overflow: hidden;
+        }
+        #scroll-track {
+            position: relative;
+            width: 100%;
+            height: 660svh;
+            pointer-events: none;
+        }
+        #appMain {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: 1;
         }
 
         /* Editorial Typography Utilities */
@@ -390,17 +409,118 @@
             z-index: -1;
         }
 
+        /* --- SCROLL CUE & PROGRESS RAIL --- */
+        #scrollCue {
+            position: fixed;
+            bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 120;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            color: rgba(244, 246, 251, 0.72);
+            font-size: 9.5px;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        #scrollCue .scroll-cue-line {
+            width: 1px;
+            height: 16px;
+            background: linear-gradient(180deg, rgba(229, 198, 120, 0.9) 0%, rgba(229, 198, 120, 0) 100%);
+            animation: scrollCuePulse 2s ease-in-out infinite;
+        }
+        @keyframes scrollCuePulse {
+            0%, 100% { transform: scaleY(0.7); opacity: 0.5; }
+            50% { transform: scaleY(1); opacity: 1; }
+        }
+        #scrollProgressRail {
+            position: fixed;
+            right: calc(14px + env(safe-area-inset-right, 0px));
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 940;
+            width: 24px;
+            height: 148px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+        }
+        #scrollProgressRail .rail-track {
+            position: relative;
+            width: 2px;
+            height: 100%;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+        }
+        #scrollProgressFill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(180deg, #ecd08c 0%, #e5c678 100%);
+            transform-origin: top center;
+            transform: scaleY(0);
+            will-change: transform;
+        }
+        .rail-dot {
+            position: absolute;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border-radius: 50%;
+        }
+        .rail-dot::after {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.42);
+            border: 1px solid rgba(6, 10, 22, 0.7);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+        .rail-dot[aria-current="true"]::after {
+            background: #e5c678;
+            transform: scale(1.35);
+            box-shadow: 0 0 8px rgba(229, 198, 120, 0.6);
+        }
+        .rail-dot:hover::after {
+            background: #fff6df;
+        }
+        .rail-dot-1 { top: 0%; }
+        .rail-dot-2 { top: 56%; }
+        .rail-dot-3 { top: 96%; }
+        body.modal-open #scrollProgressRail {
+            opacity: 0;
+            pointer-events: none;
+        }
+
         /* --- 1. COSMIC LAYERS (First Phase) --- */
-        #cosmic-wrapper { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 100; }
+        #cosmic-wrapper { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 100; will-change: opacity; }
         #tunnel-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; }
-        #blackhole-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; transition: opacity 2s ease-in; }
+        #blackhole-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; transition: opacity 0.45s ease; }
         canvas { display: block; width: 100%; height: 100%; }
 
         #text-overlay {
             position: absolute;
             width: 100%;
             min-height: 170px;
-            padding: 36px 20px calc(52px + env(safe-area-inset-bottom, 0px));
+            padding: 36px 20px calc(78px + env(safe-area-inset-bottom, 0px));
             bottom: 0;
             left: 50%;
             transform: translateX(-50%);
@@ -427,82 +547,155 @@
         }
         .char { display: inline-block; will-change: transform, opacity, filter; }
 
-        /* --- 2. AESTHETIC AURORA WINTER WRAPPER --- */
+        /* --- 2. INTERACTIVE SPACEDRIFT COUNTDOWN WRAPPER --- */
         #winter-wrapper {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 200;
             opacity: 0; visibility: hidden; pointer-events: none;
-            background:
-                radial-gradient(ellipse 75% 48% at 18% 22%, rgba(22, 198, 152, 0.34) 0%, transparent 62%),
-                radial-gradient(ellipse 68% 52% at 84% 18%, rgba(118, 72, 232, 0.36) 0%, transparent 64%),
-                radial-gradient(ellipse 70% 45% at 52% 88%, rgba(226, 179, 74, 0.2) 0%, transparent 60%),
-                radial-gradient(circle at 50% 46%, rgba(14, 34, 72, 0.85) 0%, #050916 70%, #02040a 100%);
-            background-size: cover;
-            background-position: center;
-            transition: opacity 1.8s ease;
+            background: radial-gradient(120% 90% at 72% 48%, #0B1A66 0%, #04103F 38%, #020930 70%);
             display: flex; justify-content: center; align-items: center;
             padding: calc(68px + env(safe-area-inset-top, 0px)) calc(18px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(18px + env(safe-area-inset-left, 0px));
             overflow-y: auto;
             overflow-x: hidden;
-        }
-        #winter-wrapper::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background-image:
-                radial-gradient(1.5px 1.5px at 12% 24%, rgba(255,255,255,0.85), transparent),
-                radial-gradient(1px 1px at 28% 72%, rgba(255,244,210,0.75), transparent),
-                radial-gradient(1.5px 1.5px at 44% 16%, rgba(210,235,255,0.8), transparent),
-                radial-gradient(1px 1px at 66% 64%, rgba(255,255,255,0.65), transparent),
-                radial-gradient(1.8px 1.8px at 81% 32%, rgba(236,208,140,0.85), transparent),
-                radial-gradient(1px 1px at 90% 80%, rgba(180,255,235,0.7), transparent),
-                radial-gradient(1px 1px at 18% 88%, rgba(220,200,255,0.7), transparent),
-                radial-gradient(1.2px 1.2px at 58% 36%, rgba(255,255,255,0.75), transparent);
-            pointer-events: none;
-            z-index: 0;
-        }
-        #winter-wrapper::after {
-            content: '';
-            position: absolute;
-            inset: -12%;
-            background:
-                radial-gradient(ellipse 46% 24% at 24% 28%, rgba(40, 201, 168, 0.14) 0%, transparent 70%),
-                radial-gradient(ellipse 44% 22% at 76% 64%, rgba(122, 140, 242, 0.14) 0%, transparent 70%);
-            pointer-events: none;
-            z-index: 0;
-        }
-        #winter-wrapper.active::after {
-            animation: auroraDrift 22s ease-in-out infinite alternate;
-            will-change: transform, opacity;
-        }
-        @keyframes auroraDrift {
-            0% { transform: translate3d(-2%, -1%, 0) scale(1); opacity: 0.75; }
-            100% { transform: translate3d(2%, 1.5%, 0) scale(1.04); opacity: 1; }
+            color: #F2F2F2;
+            will-change: opacity;
         }
         #winter-wrapper.active { visibility: visible; pointer-events: auto; }
 
-        .winter-anim-overlay {
-            position: absolute; inset: 0; z-index: 1;
-            mix-blend-mode: overlay;
-            animation: colorCycle 14s ease infinite alternate;
-            opacity: 0.48;
+        #spaceStarsCanvas,
+        #spaceDustCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
             pointer-events: none;
         }
-
-        @keyframes colorCycle {
-            0% { background-color: #20d4a4; }
-            25% { background-color: #4f46e5; }
-            50% { background-color: #0ea5e9; }
-            75% { background-color: #9333ea; }
-            100% { background-color: #d4a13c; }
+        #spaceStarsCanvas { z-index: 0; }
+        #spaceDustCanvas { z-index: 6; }
+        #spaceGlCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 4;
+            touch-action: pan-y;
         }
+        #spaceFallbackSvg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            opacity: 0.85;
+            pointer-events: none;
+            display: none;
+        }
+        #spaceDriftWord {
+            position: absolute;
+            left: clamp(360px, 34vw, 520px);
+            top: 15svh;
+            z-index: 2;
+            pointer-events: none;
+            user-select: none;
+            font-family: 'Archivo', 'Plus Jakarta Sans', sans-serif;
+            font-stretch: 125%;
+            font-weight: 900;
+            line-height: 0.82;
+            letter-spacing: -0.03em;
+            font-size: clamp(6.5rem, 16.5vw, 15.5rem);
+            color: rgba(242, 242, 242, 0.20);
+            white-space: nowrap;
+        }
+        #spaceDriftWord .drift-char {
+            display: inline-block;
+            will-change: transform;
+        }
+        #spaceHudLayer {
+            position: absolute;
+            inset: 0;
+            z-index: 7;
+            pointer-events: none;
+            font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+            color: #F2F2F2;
+        }
+        .space-sector {
+            position: absolute;
+            left: clamp(36px, 5.5vw, 88px);
+            top: calc(74px + env(safe-area-inset-top, 0px));
+            margin: 0;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.6;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: rgba(242, 242, 242, 0.78);
+        }
+        .space-sector-accent {
+            color: #e5c678;
+        }
+        #spaceDragHint {
+            position: absolute;
+            right: calc(56px + env(safe-area-inset-right, 0px));
+            top: calc(108px + env(safe-area-inset-top, 0px));
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: rgba(242, 242, 242, 0.84);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: opacity 0.6s ease;
+        }
+        #spaceDragHint .space-hint-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #FF5A1F;
+            animation: spacePulse 2s ease-in-out infinite;
+        }
+        @keyframes spacePulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.8); }
+        }
+        .space-tether-hud {
+            position: absolute;
+            right: calc(52px + env(safe-area-inset-right, 0px));
+            bottom: calc(30px + env(safe-area-inset-bottom, 0px));
+            width: 190px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+        }
+        .space-hud-row {
+            display: flex;
+            justify-content: space-between;
+            color: rgba(242, 242, 242, 0.74);
+        }
+        .space-hud-bar-track {
+            margin: 8px 0;
+            height: 1px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.2);
+        }
+        #spaceHudBar {
+            display: block;
+            height: 1px;
+            width: 100%;
+            transform-origin: left center;
+            transform: scaleX(0);
+            background: #F2F2F2;
+            transition: background-color 0.3s ease;
+        }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
 
         /* Glassmorphism UI Box */
         .glass-box {
             position: relative; z-index: 10;
-            background: rgba(8, 13, 28, 0.56);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.24);
+            background: rgba(2, 9, 44, 0.62);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
             border-radius: 26px;
             padding: clamp(18px, 2.8vh, 26px) clamp(20px, 4vw, 32px);
             width: 92%;
@@ -510,11 +703,74 @@
             max-height: calc(100dvh - 104px);
             overflow-y: auto;
             margin: auto;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.28);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.22);
             text-align: center;
             font-family: 'Plus Jakarta Sans', sans-serif;
             color: white;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            transition: box-shadow 0.3s ease;
+            will-change: transform;
+        }
+        @media screen and (min-width: 900px) {
+            .glass-box {
+                margin-left: clamp(36px, 5.5vw, 88px);
+                margin-right: auto;
+            }
+        }
+        @media screen and (max-width: 899px) {
+            #winter-wrapper {
+                align-items: flex-start;
+                padding-top: calc(70px + env(safe-area-inset-top, 0px));
+            }
+            #winter-wrapper .glass-box {
+                margin: 0 auto;
+                padding: 15px 18px;
+                max-width: 344px;
+            }
+            #winter-wrapper .timer-row {
+                margin-bottom: 3px;
+                padding-bottom: 3px;
+            }
+            #winter-wrapper .big-num {
+                font-size: 22px;
+            }
+            #winter-wrapper .sender-greeting {
+                padding: 6px 10px;
+                margin-bottom: 8px;
+                font-size: 11px;
+            }
+            #winter-wrapper .tz-note {
+                margin: 4px 0 9px;
+            }
+            #spaceDriftWord {
+                left: 50%;
+                top: auto;
+                bottom: 24svh;
+                transform: translateX(-50%);
+                font-size: 25vw;
+                color: rgba(242, 242, 242, 0.16);
+            }
+            .space-sector { display: none; }
+            #spaceDragHint {
+                top: auto;
+                right: auto;
+                left: calc(14px + env(safe-area-inset-left, 0px));
+                bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+                font-size: 9px;
+                letter-spacing: 0.14em;
+            }
+            .space-tether-hud {
+                right: calc(14px + env(safe-area-inset-right, 0px));
+                bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+                width: 122px;
+                font-size: 9px;
+                letter-spacing: 0.13em;
+            }
+        }
+        @media screen and (max-height: 700px) {
+            .space-sector { display: none; }
+        }
+        @media screen and (max-height: 520px) {
+            #spaceHudLayer { display: none; }
         }
 
         .glass-eyebrow {
@@ -582,17 +838,157 @@
             margin: 6px 0 4px;
         }
 
+        /* Compact Clock Mode Toggle (Countdown vs Lens Clock) */
+        .clock-mode-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 3px;
+            margin: 0 auto 10px;
+            border-radius: 9999px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+        .clock-mode-btn {
+            width: 36px;
+            height: 30px;
+            border: 1px solid transparent;
+            border-radius: 9999px;
+            background: transparent;
+            color: rgba(242, 244, 248, 0.62);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+        .clock-mode-btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .clock-mode-btn[aria-pressed="true"] {
+            color: #f8edd0;
+            background: rgba(229, 198, 120, 0.2);
+            border-color: rgba(229, 198, 120, 0.44);
+        }
+        @media screen and (max-width: 768px), (pointer: coarse) {
+            .clock-mode-btn {
+                width: 44px;
+                height: 36px;
+            }
+        }
+
+        /* Lens Clock & Mercury Clock Containers */
+        #mercuryClockWrap {
+            display: none;
+            position: relative;
+            width: 100%;
+            height: 206px;
+            margin: 2px auto 6px;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Inter Tight', 'Plus Jakarta Sans', sans-serif;
+            cursor: crosshair;
+        }
+        #mercuryClockWrap.active {
+            display: flex;
+        }
+        #mercuryClockCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            font-family: 'Inter Tight', 'Plus Jakarta Sans', sans-serif;
+        }
+        .mercury-row-labels {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            color: rgba(233, 238, 247, 0.5);
+        }
+        .mercury-row-label-top { margin-top: 2px; }
+        .mercury-row-label-bot { margin-bottom: 2px; }
+        #lensClockWrap {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            margin: 2px auto 4px;
+        }
+        #lensClockWrap.active {
+            display: flex;
+        }
+        #lensClockRoot {
+            position: relative;
+            width: 224px;
+            height: 224px;
+            flex: none;
+            touch-action: manipulation;
+        }
+        #lensClockRoot canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #lensClockHands {
+            pointer-events: none;
+        }
+        #lensClockDate {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            border-radius: 9999px;
+            background: #fbf7eb;
+            color: #1b1a18;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Inter, "Segoe UI", Roboto, system-ui, sans-serif;
+            font-weight: 400;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            pointer-events: none;
+            user-select: none;
+        }
+        @media screen and (max-width: 899px) {
+            #mercuryClockWrap {
+                height: 158px;
+                margin: 0 auto 4px;
+            }
+            #lensClockRoot {
+                width: 152px;
+                height: 152px;
+            }
+            .clock-mode-toggle {
+                margin-bottom: 6px;
+            }
+        }
+
         /* Timer Rows */
         .timer-row {
-            display: flex; align-items: baseline; justify-content: center;
+            display: grid;
+            grid-template-columns: minmax(0, 46%) minmax(0, 54%);
+            align-items: baseline;
+            column-gap: 12px;
             margin-bottom: clamp(4px, 0.7vh, 7px);
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             padding-bottom: clamp(3px, 0.6vh, 6px);
         }
         .timer-row:last-child { border-bottom: none; margin-bottom: 2px; }
 
-        .big-num { font-size: clamp(24px, 3.8vh, 34px); font-weight: 700; margin-right: 10px; text-shadow: 0 0 20px rgba(236, 208, 140, 0.32); font-variant-numeric: tabular-nums; }
-        .label { font-size: 10.5px; font-weight: 400; text-transform: uppercase; letter-spacing: 1.3px; opacity: 0.86; }
+        .big-num { justify-self: end; text-align: right; font-size: clamp(24px, 3.8vh, 34px); font-weight: 700; margin-right: 0; text-shadow: 0 0 20px rgba(236, 208, 140, 0.32); font-variant-numeric: tabular-nums; }
+        .label { justify-self: start; text-align: left; font-size: 10.5px; font-weight: 400; text-transform: uppercase; letter-spacing: 1.3px; opacity: 0.86; }
 
         .glass-actions {
             display: flex;
@@ -671,10 +1067,13 @@
                 border-radius: 22px;
             }
             .glass-title { font-size: 15px; }
-            .big-num { font-size: 26px; margin-right: 8px; }
+            .big-num { font-size: 26px; margin-right: 0; }
             .label { font-size: 10px; }
             #skipCosmicBtn { min-height: 44px; font-size: 10.5px; padding: 9px 15px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); right: calc(14px + env(safe-area-inset-right, 0px)); }
             #orbitHint { display: none; }
+            #scrollCue { left: calc(18px + env(safe-area-inset-left, 0px)); transform: none; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+            #scrollProgressRail { right: calc(6px + env(safe-area-inset-right, 0px)); }
+            .rail-dot { width: 44px; height: 44px; }
             #text-overlay { bottom: 0; padding: 28px 16px calc(68px + env(safe-area-inset-bottom, 0px)); }
             .glass-box button.secondary-share,
             .glass-box button.glass-ghost-link,
@@ -707,7 +1106,12 @@
             top: 0; left: 0;
         }
 
-        /* SVG Text Container */
+        /* Scroll-scrubbed Act III overrides */
+        #celebration-wrapper.scroll-scrub .stroke-fill { animation: none !important; }
+        #celebration-wrapper.scroll-scrub .celebration-year-badge,
+        #celebration-wrapper.scroll-scrub .celebration-actions {
+            transition: none !important;
+        }
         #new-year {
             position: absolute;
             top: 48%; left: 50%;
@@ -1316,6 +1720,8 @@
             }
             .winter-anim-overlay { animation: none; opacity: 0.25; }
             #winter-wrapper::after { animation: none; }
+            #scrollCue .scroll-cue-line,
+            #spaceDragHint .space-hint-dot { animation: none !important; }
             .year-num { animation: none; }
             .celebration-year-badge,
             .celebration-actions {
@@ -1334,9 +1740,13 @@
         body.reduced-motion #winter-wrapper::after,
         body.reduced-motion .winter-anim-overlay,
         body.reduced-motion .year-num,
+        body.reduced-motion #scrollCue .scroll-cue-line,
+        body.reduced-motion #spaceDragHint .space-hint-dot,
         body.motion-paused #winter-wrapper::after,
         body.motion-paused .winter-anim-overlay,
-        body.motion-paused .year-num {
+        body.motion-paused .year-num,
+        body.motion-paused #scrollCue .scroll-cue-line,
+        body.motion-paused #spaceDragHint .space-hint-dot {
             animation: none !important;
         }
         body.reduced-motion .winter-anim-overlay,
@@ -1375,6 +1785,7 @@
         }
         /* Narrow 400% zoom / ultra-short reflow safety (e.g. 320x256) */
         @media screen and (max-height: 340px) {
+            #scrollProgressRail, #scrollCue { display: none; }
             #technoritiBrand { padding: 5px 10px; font-size: 9.5px; }
             #audioHint {
                 top: auto;
@@ -1454,6 +1865,16 @@
         </button>
     </header>
 
+    <!-- Restrained Right-Edge Story Progress Rail -->
+    <nav id="scrollProgressRail" aria-label="Story acts">
+        <div class="rail-track">
+            <div id="scrollProgressFill" aria-hidden="true"></div>
+            <button type="button" class="rail-dot rail-dot-1" data-scroll-act="1" aria-label="Jump to Act I: Cosmic Intro" aria-current="true"></button>
+            <button type="button" class="rail-dot rail-dot-2" data-scroll-act="2" aria-label="Jump to Act II: Countdown to 2027" aria-current="false"></button>
+            <button type="button" class="rail-dot rail-dot-3" data-scroll-act="3" aria-label="Jump to Act III: Celebration" aria-current="false"></button>
+        </div>
+    </nav>
+
     <!-- Local Audio Elements -->
     <audio id="start-audio" loop preload="metadata">
         <source src="start.mp3" type="audio/mpeg">
@@ -1478,12 +1899,54 @@
             <div id="blackhole-container" aria-hidden="true"></div>
             <div id="text-overlay"><p class="heading" id="text-target"></p></div>
             <div id="orbitHint" aria-hidden="true">Drag to orbit</div>
+            <div id="scrollCue" aria-hidden="true">
+                <span>Scroll</span>
+                <span class="scroll-cue-line"></span>
+            </div>
             <button id="skipCosmicBtn" class="liquid-glass" type="button">Skip to 2027 <span aria-hidden="true">→</span></button>
         </div>
 
-        <!-- Phase 2: Aurora Borealis Chronometer Countdown -->
+        <!-- Phase 2: Interactive SpaceDrift Chronometer Countdown -->
         <div id="winter-wrapper">
-            <div class="winter-anim-overlay" aria-hidden="true"></div>
+            <canvas id="spaceStarsCanvas" aria-hidden="true"></canvas>
+            <div id="spaceDriftWord" aria-hidden="true">
+                <span class="drift-char">2</span><span class="drift-char">0</span><span class="drift-char">2</span><span class="drift-char">7</span>
+            </div>
+            <canvas id="spaceGlCanvas" aria-label="Interactive astronaut floating on a 3D tether. Drag and let go."></canvas>
+            <svg id="spaceFallbackSvg" aria-hidden="true" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice">
+                <path d="M 0 320 Q 250 400 495 255" fill="none" stroke="#EBE7DF" stroke-width="2.5" stroke-linecap="round" opacity="0.7" />
+                <g transform="translate(510 215) rotate(-8)">
+                    <rect x="-18" y="8" width="22" height="44" rx="8" fill="#CBD5E1" />
+                    <ellipse cx="14" cy="30" rx="22" ry="28" fill="#E8EDF4" />
+                    <circle cx="8" cy="-14" r="20" fill="#F8FAFC" />
+                    <ellipse cx="4" cy="-16" rx="13" ry="9" fill="#18223D" />
+                </g>
+            </svg>
+            <canvas id="spaceDustCanvas" aria-hidden="true"></canvas>
+
+            <div id="spaceHudLayer" aria-hidden="true">
+                <p class="space-sector">
+                    <span class="space-sector-accent">Sector 2027</span><br />
+                    Drifting into New Year
+                </p>
+                <div id="spaceDragHint">
+                    <span class="space-hint-dot"></span>
+                    <span>Drag the astronaut</span>
+                </div>
+                <div class="space-tether-hud">
+                    <div class="space-hud-row">
+                        <span>Tether</span>
+                        <span><span id="spaceHudT" class="tabular-nums">00.0</span> / 15 m</span>
+                    </div>
+                    <div class="space-hud-bar-track">
+                        <span id="spaceHudBar"></span>
+                    </div>
+                    <div class="space-hud-row">
+                        <span>Drift</span>
+                        <span><span id="spaceHudV" class="tabular-nums">0.00</span> m/s</span>
+                    </div>
+                </div>
+            </div>
 
             <div class="glass-box">
                 <div class="glass-eyebrow">Technoriti ’27 · BCE Bhagalpur</div>
@@ -1492,7 +1955,36 @@
                 <div id="sender-greeting" class="sender-greeting">
                     A special wish from <strong>TECHNORITI CREW</strong> to the entire Technoriti family
                 </div>
+                <div class="clock-mode-toggle" role="group" aria-label="Clock display mode">
+                    <button id="clockModeCountdownBtn" class="clock-mode-btn" type="button" aria-label="Show liquid Mercury digital countdown" aria-pressed="true" title="Mercury digital countdown">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="10" y1="2" x2="14" y2="2"></line>
+                            <line x1="12" y1="14" x2="15" y2="11"></line>
+                            <circle cx="12" cy="14" r="8"></circle>
+                        </svg>
+                    </button>
+                    <button id="clockModeLensBtn" class="clock-mode-btn" type="button" aria-label="Show analog Lens Clock" aria-pressed="false" title="Analog Lens Clock">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <polyline points="12 7 12 12 15.5 14"></polyline>
+                        </svg>
+                    </button>
+                </div>
+                <div id="mercuryClockWrap" aria-hidden="true">
+                    <canvas id="mercuryClockCanvas" aria-hidden="true"></canvas>
+                    <div class="mercury-row-labels" aria-hidden="true">
+                        <span class="mercury-row-label-top">Days &nbsp;·&nbsp; Hours</span>
+                        <span class="mercury-row-label-bot">Minutes &nbsp;·&nbsp; Seconds</span>
+                    </div>
+                </div>
                 <div id="countdown" role="timer" aria-label="Time remaining until January 1, 2027 IST">Loading...</div>
+                <div id="lensClockWrap" aria-hidden="true">
+                    <div id="lensClockRoot" role="img" aria-label="Live analog Lens Clock in IST">
+                        <canvas id="lensClockGl" aria-hidden="true"></canvas>
+                        <canvas id="lensClockHands" aria-hidden="true"></canvas>
+                        <div id="lensClockDate" aria-hidden="true"></div>
+                    </div>
+                </div>
                 <div id="countdownTzNote" class="tz-note" aria-live="polite">IST · Asia/Kolkata</div>
                 <div class="glass-actions">
                     <button id="triggerBtn" class="primary-trigger" type="button">Celebrate 2027 Now</button>
@@ -1592,6 +2084,9 @@
         </div>
         </div>
     </main>
+
+    <!-- Invisible Scroll Story Track (drives Acts I → II → III bidirectionally) -->
+    <div id="scroll-track" aria-hidden="true"></div>
 
     <!-- Technoriti Family New Year 2027 Letter Modal -->
     <div id="letterModalOverlay" class="share-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="letterModalTitle" aria-describedby="letterModalDesc">
@@ -2118,14 +2613,12 @@
             document.body.classList.toggle('reduced-motion', prefersReducedMotion);
             document.body.classList.toggle('motion-paused', userMotionPaused);
             updateMotionToggleUI();
-            if (controls) controls.autoRotate = !reduced;
+            if (controls) controls.autoRotate = !reduced && !userOrbiting && currentScrollS < 1.85;
             if (reduced) setOrbitHintVisible(false);
             if (window.tunnelApp && window.tunnelApp.tunnel && window.tunnelApp.tunnel.uniforms && window.tunnelApp.tunnel.uniforms.uSpeed) {
-                window.tunnelApp.tunnel.uniforms.uSpeed.value = reduced ? 0.0 : (isTransitioning ? 1.0 : 0.2);
+                window.tunnelApp.tunnel.uniforms.uSpeed.value = (reduced || currentScrollS >= 2.52) ? 0.0 : tunnelSpeedForS(currentScrollS);
             }
-            if (prefersReducedMotion && isTransitioning && !winterArrived) {
-                window.triggerWinterArrival(false);
-            } else if (!bhDisposed && !winterArrived && bhAnimateFn) {
+            if (!bhDisposed && currentScrollS < 2.52 && bhAnimateFn) {
                 if (reduced) {
                     if (bhRafId !== null) { cancelAnimationFrame(bhRafId); bhRafId = null; }
                     if (composer) composer.render(0);
@@ -2133,22 +2626,20 @@
                     bhAnimateFn();
                 }
             }
-            if (activeTextTl) {
-                if (userMotionPaused && !winterArrived) activeTextTl.pause();
-                else if (prefersReducedMotion && !winterArrived && targetElement) {
-                    activeTextTl.kill();
-                    activeTextTl = null;
-                    targetElement.textContent = phrases[currentIndex].text;
-                } else if (!reduced && !winterArrived) {
-                    activeTextTl.resume();
-                }
+            if (typeof window.setSpaceDriftReducedMotion === 'function') {
+                window.setSpaceDriftReducedMotion(reduced);
             }
-            if (activeDiveTl) {
-                if (userMotionPaused && !winterArrived) activeDiveTl.pause();
-                else if (!reduced && !winterArrived) activeDiveTl.resume();
+            if (typeof window.setLensClockReducedMotion === 'function') {
+                window.setLensClockReducedMotion(reduced);
+            }
+            if (typeof window.setMercuryClockReducedMotion === 'function') {
+                window.setMercuryClockReducedMotion(reduced);
             }
             if (typeof window.setFireworksReducedMotion === 'function') {
                 window.setFireworksReducedMotion(reduced);
+            }
+            if (typeof window.applyScrollVisuals === 'function') {
+                window.applyScrollVisuals(currentScrollS, 0);
             }
             if (subtitleActive) {
                 const subEl = document.getElementById('celebrationSubtitle');
@@ -2200,14 +2691,20 @@
                 if (subtitleInterval) { clearInterval(subtitleInterval); subtitleInterval = null; }
                 if (subtitleFadeTimeout) { clearTimeout(subtitleFadeTimeout); subtitleFadeTimeout = null; }
                 if (typeof window.setFireworksHidden === 'function') window.setFireworksHidden(true);
+                if (typeof window.setSpaceDriftHidden === 'function') window.setSpaceDriftHidden(true);
+                if (typeof window.setLensClockHidden === 'function') window.setLensClockHidden(true);
+                if (typeof window.setMercuryClockHidden === 'function') window.setMercuryClockHidden(true);
             } else {
-                if (!bhDisposed && !winterArrived && bhAnimateFn && !effectiveReducedMotion() && bhRafId === null) {
+                if (!bhDisposed && currentScrollS < 2.52 && bhAnimateFn && !effectiveReducedMotion() && bhRafId === null) {
                     bhAnimateFn();
                 }
                 if (subtitleActive && !effectiveReducedMotion() && !quoteUserPaused && !subtitleInterval) {
                     scheduleSubtitleInterval();
                 }
-                if (typeof window.setFireworksHidden === 'function') window.setFireworksHidden(false);
+                if (typeof window.setFireworksHidden === 'function' && currentScrollS >= 3.92) window.setFireworksHidden(false);
+                if (typeof window.setSpaceDriftHidden === 'function') window.setSpaceDriftHidden(false);
+                if (typeof window.setLensClockHidden === 'function') window.setLensClockHidden(false);
+                if (typeof window.setMercuryClockHidden === 'function') window.setMercuryClockHidden(false);
             }
         });
 
@@ -2410,60 +2907,40 @@
             });
         }
 
+        let currentScrollS = 0;
+        let goalScrollS = 0;
+        let userOrbiting = false;
+        let bhBaseDist = 11;
+        let bhBasePos = null;
+        let bhDiskBaseZ = 0;
+        let bhActivePhraseIdx = -1;
+        let lastAudioAct = 1;
+        let lastSettledAct = 1;
+        let fwStartedOnce = false;
+        let spaceStartedOnce = false;
+        let scrollFocusTimer = null;
+        let scrollFocusSeq = 0;
+        const SCROLL_MAX_S = 5.6;
+        const ACT_STOPS = { 1: 0.0, 2: 3.15, 3: 5.15 };
+        const clamp01 = (v) => Math.min(1, Math.max(0, v));
+        const smoothstep01 = (a, b, x) => {
+            const t = clamp01((x - a) / Math.max(1e-5, b - a));
+            return t * t * (3 - 2 * t);
+        };
+        const lerpVal = (a, b, t) => a + (b - a) * t;
+        const tunnelSpeedForS = (s) => s > 1.75
+            ? lerpVal(0.55, 1.35, clamp01((s - 1.75) / 0.6))
+            : lerpVal(0.2, 0.55, clamp01(s / 1.75));
+
         window.triggerWinterArrival = function(userInitiated) {
-            if (winterArrived) return;
-            winterArrived = true;
-            isTransitioning = true;
-            cancelCosmicTimelines();
-            cancelTransitionTimelines();
-            const mySeq = transitionSeq;
-
-            const showWinter = () => {
-                if (mySeq !== transitionSeq) return;
-                const cosmic = document.getElementById('cosmic-wrapper');
-                if (cosmic) cosmic.style.display = 'none';
-                disposeBlackHole();
-                const winter = document.getElementById('winter-wrapper');
-                if (winter) {
-                    winter.style.pointerEvents = '';
-                    winter.style.display = 'flex';
-                    winter.style.opacity = '1';
-                    winter.classList.add('active');
-                }
-                window.initCountdown();
-                announcePhase('Countdown to 2027');
-                if (userInitiated) {
-                    const btn = document.getElementById('triggerBtn');
-                    if (btn) {
-                        if (winter) void winter.offsetHeight;
-                        btn.focus();
-                        if (document.activeElement !== btn) {
-                            requestAnimationFrame(() => {
-                                if (document.activeElement === document.body || document.activeElement === null) btn.focus();
-                            });
-                        }
-                    }
-                }
-            };
-
-            if (effectiveReducedMotion() || !hasGsap()) {
-                showWinter();
-                return;
-            }
-
-            activeWinterTl = gsap.timeline({
-                onComplete: () => { if (mySeq === transitionSeq) activeWinterTl = null; }
-            });
-            activeWinterTl.to("#white-flash", { duration: 0.22, opacity: 1, ease: "power2.in" });
-            activeWinterTl.add(showWinter);
-            activeWinterTl.to("#white-flash", { duration: 1.35, opacity: 0, ease: "power2.out" });
+            scrollToAct(2, userInitiated ? 'triggerBtn' : null);
         };
 
         const skipBtn = document.getElementById('skipCosmicBtn');
         if (skipBtn) {
             skipBtn.addEventListener('click', () => {
                 window.tactileSound.playMechanicalClick();
-                window.triggerWinterArrival(true);
+                scrollToAct(2, 'triggerBtn');
             });
         }
 
@@ -2500,6 +2977,8 @@
 
                 camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 4000);
                 if (isMobile) { camera.position.set(-9.0, 6.0, 9.0); } else { camera.position.set(-6.5, 5.0, 6.5); }
+                bhBasePos = camera.position.clone();
+                bhBaseDist = bhBasePos.length();
 
                 renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", alpha: true });
                 const myRenderer = renderer;
@@ -2548,7 +3027,8 @@
 
                 controls = new OrbitControls(camera, renderer.domElement);
                 controls.enableDamping = true; controls.dampingFactor = 0.035; controls.rotateSpeed = 0.4; controls.autoRotate = !effectiveReducedMotion(); controls.autoRotateSpeed = 0.5; controls.enablePan = false;
-                controls.addEventListener('start', () => setOrbitHintVisible(false));
+                controls.addEventListener('start', () => { userOrbiting = true; setOrbitHintVisible(false); });
+                controls.addEventListener('end', () => { userOrbiting = false; });
 
                 starGeometry = new THREE.BufferGeometry();
                 const starCount = isMobile ? 60000 : 120000;
@@ -2623,7 +3103,10 @@
                 const blackHoleScreenPosVec3 = new THREE.Vector3();
 
                 bhAnimateFn = function animate() {
-                    if (bhDisposed || winterArrived || !composer) return;
+                    if (bhDisposed || currentScrollS >= 2.52 || !composer) {
+                        bhRafId = null;
+                        return;
+                    }
                     try {
                         const deltaTime = Math.min(clock.getDelta(), 0.05);
                         const elapsedTime = clock.elapsedTime;
@@ -2635,13 +3118,17 @@
                         blackHoleScreenPosVec3.copy(blackHoleMesh.position).project(camera);
                         lensingPass.uniforms.blackHoleScreenPos.value.set((blackHoleScreenPosVec3.x + 1) / 2, (blackHoleScreenPosVec3.y + 1) / 2);
 
-                        if (!isTransitioning && controls) controls.update();
+                        if (controls) {
+                            controls.autoRotate = !effectiveReducedMotion() && !userOrbiting && currentScrollS < 1.85;
+                            controls.update();
+                        }
 
                         if (!effectiveReducedMotion()) {
                             stars.rotation.y += deltaTime * 0.008;
                             stars.rotation.x += deltaTime * 0.002;
-                            accretionDisk.rotation.z += deltaTime * 0.025;
+                            bhDiskBaseZ += deltaTime * 0.025;
                         }
+                        accretionDisk.rotation.z = bhDiskBaseZ + currentScrollS * 0.72;
 
                         composer.render(deltaTime);
                     } catch (renderErr) {
@@ -2652,7 +3139,7 @@
                         if (fb) fb.style.display = 'block';
                         return;
                     }
-                    if (!effectiveReducedMotion() && !document.hidden && !bhDisposed && !winterArrived) {
+                    if (!effectiveReducedMotion() && !document.hidden && !bhDisposed && currentScrollS < 2.52) {
                         bhRafId = requestAnimationFrame(animate);
                     } else {
                         bhRafId = null;
@@ -2684,7 +3171,8 @@
                 const fb = document.getElementById('webglFallback');
                 if (fb) fb.style.display = 'block';
             }
-            animateText();
+            if (targetElement) targetElement.textContent = phrases[0].text;
+            bhActivePhraseIdx = 0;
         }
         window.startCosmicScene = startCosmicScene;
         startCosmicScene();
@@ -2822,91 +3310,17 @@
 
         function leaveCelebrationToCountdown() {
             if (typeof window.closeAllModals === 'function') window.closeAllModals();
-            cancelTransitionTimelines();
-            clearCelebrationFocusTimer();
-            if (window.stopFireworks) window.stopFireworks();
-            window.stopSubtitleCycle();
-            celebrationTriggered = false;
-            window.audioState.celebrationStarted = false;
-
-            const celAud = document.getElementById('celebration-audio');
-            if (celAud) celAud.pause();
-            if (!window.audioState.muted && typeof window.playActiveTrack === 'function') {
-                window.playActiveTrack();
-            }
-
-            const celWrapper = document.getElementById('celebration-wrapper');
-            if (celWrapper) {
-                celWrapper.classList.remove('active');
-                celWrapper.style.opacity = '0';
-                celWrapper.style.display = 'none';
-            }
-            const svgContainer = document.getElementById('new-year');
-            if (svgContainer) svgContainer.classList.remove('animate');
-
-            const winter = document.getElementById('winter-wrapper');
-            if (winter) {
-                winter.style.pointerEvents = '';
-                winter.style.display = 'flex';
-                winter.style.opacity = '1';
-                winter.classList.add('active');
-            }
-            countdownInitialized = false;
-            window.initCountdown({ skipAutoCelebrate: true });
-            announcePhase('Countdown to 2027');
-            const btn = document.getElementById('triggerBtn');
-            if (btn) btn.focus();
+            scrollToAct(2, 'triggerBtn');
         }
 
         window.restartCosmicIntro = function() {
             if (typeof window.closeAllModals === 'function') window.closeAllModals();
-            cancelTransitionTimelines();
-            cancelCosmicTimelines();
-            clearCelebrationFocusTimer();
-            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-            if (celebrationTimeout) { clearTimeout(celebrationTimeout); celebrationTimeout = null; }
-            if (window.stopFireworks) window.stopFireworks();
-            window.stopSubtitleCycle();
-            celebrationTriggered = false;
-            countdownInitialized = false;
-            window.audioState.celebrationStarted = false;
-
-            const celAud = document.getElementById('celebration-audio');
-            if (celAud) celAud.pause();
-            const bgAud = document.getElementById('start-audio');
-            if (bgAud) {
-                try {
-                    if (bgAud.readyState >= 1) bgAud.currentTime = 0;
-                } catch (err) {
-                    console.warn("Could not rewind intro audio:", err);
-                }
-                if (!window.audioState.muted && typeof window.playActiveTrack === 'function') window.playActiveTrack();
+            if (bhBasePos && camera) {
+                camera.position.copy(bhBasePos);
+                camera.lookAt(0, 0, 0);
             }
-
-            const celWrapper = document.getElementById('celebration-wrapper');
-            if (celWrapper) {
-                celWrapper.classList.remove('active');
-                celWrapper.style.opacity = '0';
-                celWrapper.style.display = 'none';
-            }
-            const svgContainer = document.getElementById('new-year');
-            if (svgContainer) svgContainer.classList.remove('animate');
-
-            const winter = document.getElementById('winter-wrapper');
-            if (winter) {
-                winter.style.pointerEvents = '';
-                winter.classList.remove('active');
-                winter.style.opacity = '0';
-                winter.style.display = 'none';
-            }
-
-            const cosmic = document.getElementById('cosmic-wrapper');
-            if (cosmic) cosmic.style.display = 'block';
-
-            startCosmicScene();
-            announcePhase('Cosmic intro');
-            const skip = document.getElementById('skipCosmicBtn');
-            if (skip) skip.focus();
+            if (controls) controls.reset();
+            scrollToAct(1, 'skipCosmicBtn');
         };
 
         window.initCountdown = function(opts) {
@@ -2922,6 +3336,7 @@
             const cdEl = document.getElementById('countdown');
             const tzNoteEl = document.getElementById('countdownTzNote');
             let autoCelebrateScheduled = false;
+            let sawPositiveRemaining = false;
 
             if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
             if (celebrationTimeout) { clearTimeout(celebrationTimeout); celebrationTimeout = null; }
@@ -2949,128 +3364,16 @@
             }
 
             function triggerCelebration(userInitiated) {
-                if (celebrationTriggered) return;
-                celebrationTriggered = true;
-                window.audioState.celebrationStarted = true;
-                cancelTransitionTimelines();
-                const mySeq = transitionSeq;
-                if (timerInterval) {
-                    clearInterval(timerInterval);
-                    timerInterval = null;
-                }
-                if (celebrationTimeout) {
-                    clearTimeout(celebrationTimeout);
-                    celebrationTimeout = null;
-                }
-
-                // Crossfade Audio honoring mute state via playActiveTrack
-                const bgAud = document.getElementById('start-audio');
-                if (bgAud) bgAud.pause();
-
-                const celAud = document.getElementById('celebration-audio');
-                if (celAud && !window.audioState.muted) {
-                    try {
-                        if (celAud.readyState >= 1) celAud.currentTime = 0;
-                    } catch (err) {
-                        console.warn("Could not rewind celebration audio:", err);
-                    }
-                    celAud.volume = 0.9;
-                    if (typeof window.playActiveTrack === 'function') window.playActiveTrack();
-                }
-
-                const celWrapper = document.getElementById('celebration-wrapper');
-                const svgContainer = document.getElementById('new-year');
-                const scheduleFocusToLetter = () => {
-                    if (!userInitiated) return;
-                    clearCelebrationFocusTimer();
-                    const delay = effectiveReducedMotion() ? 100 : 2950;
-                    celebrationFocusTimer = setTimeout(() => {
-                        celebrationFocusTimer = null;
-                        if (mySeq !== transitionSeq) return;
-                        const activeModal = document.querySelector('.share-modal-overlay.active');
-                        if (activeModal) return;
-                        if (document.activeElement === document.body || document.activeElement === document.getElementById('triggerBtn')) {
-                            const letterBtn = document.getElementById('openLetterBtn');
-                            if (letterBtn) letterBtn.focus();
-                        }
-                    }, delay);
-                };
-
-                const revealCelebration = () => {
-                    if (mySeq !== transitionSeq) return;
-                    const ww = document.getElementById('winter-wrapper');
-                    if (ww) {
-                        ww.style.display = 'none';
-                        ww.style.pointerEvents = '';
-                    }
-                    if (celWrapper) {
-                        celWrapper.style.display = 'block';
-                        celWrapper.classList.add('active');
-                        celWrapper.style.opacity = '1';
-                    }
-                    try {
-                        if (window.startFireworks) window.startFireworks();
-                    } catch (err) {
-                        console.warn("Fireworks engine failed to start:", err);
-                    }
-                    startCelebrationSubtitleCycle();
-                    if (svgContainer) svgContainer.classList.add('animate');
-                    announcePhase('Happy New Year 2027 celebration');
-                    scheduleFocusToLetter();
-                };
-
-                if (!hasGsap() || effectiveReducedMotion()) {
-                    revealCelebration();
-                    return;
-                }
-
-                const wwFade = document.getElementById('winter-wrapper');
-                if (wwFade) wwFade.style.pointerEvents = 'none';
-
-                activeCelebrationTl = gsap.timeline({
-                    onComplete: () => { if (mySeq === transitionSeq) activeCelebrationTl = null; }
-                });
-                activeCelebrationTl.to('#winter-wrapper', {
-                    opacity: 0,
-                    duration: 1.4,
-                    ease: "power2.in",
-                    onComplete: () => {
-                        if (mySeq !== transitionSeq) return;
-                        const ww = document.getElementById('winter-wrapper');
-                        if (ww) {
-                            ww.style.display = 'none';
-                            ww.style.pointerEvents = '';
-                        }
-                    }
-                });
-                activeCelebrationTl.add(() => {
-                    if (mySeq !== transitionSeq) return;
-                    if (celWrapper) {
-                        celWrapper.style.display = 'block';
-                        celWrapper.classList.add('active');
-                    }
-                    try {
-                        if (window.startFireworks) window.startFireworks();
-                    } catch (err) {
-                        console.warn("Fireworks engine failed to start:", err);
-                    }
-                    startCelebrationSubtitleCycle();
-                    announcePhase('Happy New Year 2027 celebration');
-                });
-                if (celWrapper) activeCelebrationTl.to(celWrapper, { opacity: 1, duration: 1.1 });
-                activeCelebrationTl.add(() => {
-                    if (mySeq !== transitionSeq) return;
-                    if (svgContainer) svgContainer.classList.add('animate');
-                    scheduleFocusToLetter();
-                });
+                scrollToAct(3, userInitiated ? 'openLetterBtn' : null);
             }
 
             function update() {
-                if (celebrationTriggered) return;
                 const state = window.computeCountdown(Date.now(), targetDate);
                 renderCountdownRows(state.days, state.hours, state.minutes, state.seconds);
 
-                if (state.arrived) {
+                if (!state.arrived) {
+                    sawPositiveRemaining = true;
+                } else {
                     if (timerInterval) {
                         clearInterval(timerInterval);
                         timerInterval = null;
@@ -3079,7 +3382,8 @@
                         tzNoteEl.className = 'countdown-arrived';
                         tzNoteEl.textContent = '✨ Happy New Year 2027! ✨';
                     }
-                    if (!skipAutoCelebrate && !autoCelebrateScheduled) {
+                    // Only auto-advance if midnight actually struck while parked on Act II
+                    if (!skipAutoCelebrate && sawPositiveRemaining && !autoCelebrateScheduled && currentScrollS >= 2.3 && currentScrollS <= 4.1) {
                         autoCelebrateScheduled = true;
                         celebrationTimeout = setTimeout(() => triggerCelebration(false), 1200);
                     }
@@ -3125,6 +3429,1951 @@
                 window.restartCosmicIntro();
             });
         }
+
+        // ============================================
+        // PART E: INTERACTIVE SPACEDRIFT ENGINE (ACT II)
+        // Ported from team-notice DriftSpace404.tsx — adapted for Technoriti '27
+        // ============================================
+        (function setupSpaceDriftEngine() {
+            const IMG = 'assets/space/astronaut.webp';
+            const IW = 1406;
+            const IH = 1502;
+            const ATTACH = [0.0427, 0.3822];
+            const TETHER_M = 15;
+            const INTRO = 1.05;
+            const BODY = [
+                [0.25, 0.11, 0.12],
+                [0.4, 0.38, 0.18],
+                [0.66, 0.5, 0.19],
+                [0.5, 0.84, 0.1],
+            ];
+            const N = 44;
+            const SUB = 3;
+            const SIDES = 10;
+            const M = (N - 1) * SUB + 1;
+            const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+            function createFallbackAstronautCanvas() {
+                const c = document.createElement('canvas');
+                c.width = 281;
+                c.height = 300;
+                const g = c.getContext('2d');
+                if (!g) return null;
+                const w = c.width, h = c.height;
+                g.clearRect(0, 0, w, h);
+                g.fillStyle = '#cfd8e3';
+                g.fillRect(w * 0.035, h * 0.23, w * 0.19, h * 0.32);
+                g.fillStyle = '#94a3b8';
+                g.fillRect(w * 0.045, h * 0.25, w * 0.06, h * 0.28);
+                g.fillStyle = '#e8edf4';
+                g.beginPath();
+                g.ellipse(w * 0.42, h * 0.44, w * 0.2, h * 0.24, -0.1, 0, Math.PI * 2);
+                g.fill();
+                g.lineWidth = w * 0.11;
+                g.lineCap = 'round';
+                g.strokeStyle = '#e2e8f0';
+                g.beginPath();
+                g.moveTo(w * 0.3, h * 0.36); g.lineTo(w * 0.16, h * 0.56);
+                g.moveTo(w * 0.54, h * 0.36); g.lineTo(w * 0.72, h * 0.52);
+                g.moveTo(w * 0.35, h * 0.62); g.lineTo(w * 0.3, h * 0.88);
+                g.moveTo(w * 0.49, h * 0.62); g.lineTo(w * 0.58, h * 0.87);
+                g.stroke();
+                g.fillStyle = '#f8fafc';
+                g.beginPath();
+                g.ellipse(w * 0.3, h * 0.13, w * 0.14, h * 0.12, 0, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = '#18223d';
+                g.beginPath();
+                g.ellipse(w * 0.26, h * 0.11, w * 0.095, h * 0.068, -0.08, 0, Math.PI * 2);
+                g.fill();
+                return c;
+            }
+
+            let sdCleanup = null;
+            let sdActive = false;
+            let sdHidden = false;
+            let sdReduce = effectiveReducedMotion();
+            let sdKick = null;
+            let sdRenderOnce = null;
+
+            window.startSpaceDrift = function() {
+                if (sdCleanup) return;
+                const el = document.getElementById('winter-wrapper');
+                const sc = document.getElementById('spaceStarsCanvas');
+                const gc = document.getElementById('spaceGlCanvas');
+                const fc = document.getElementById('spaceDustCanvas');
+                const fbSvg = document.getElementById('spaceFallbackSvg');
+                const hudT = document.getElementById('spaceHudT');
+                const hudV = document.getElementById('spaceHudV');
+                const hudBar = document.getElementById('spaceHudBar');
+                const hint = document.getElementById('spaceDragHint');
+                const letterEls = Array.from(document.querySelectorAll('#spaceDriftWord .drift-char'));
+                if (!el || !sc || !gc || !fc) return;
+
+                const ctx = sc.getContext('2d');
+                const fx2 = fc.getContext('2d');
+                if (!ctx || !fx2) {
+                    if (fbSvg) fbSvg.style.display = 'block';
+                    return;
+                }
+
+                let sdRenderer;
+                try {
+                    sdRenderer = new THREE.WebGLRenderer({ canvas: gc, antialias: true, alpha: true });
+                    sdRenderer.setClearColor(0x000000, 0);
+                } catch (err) {
+                    console.warn('SpaceDrift WebGL unavailable, showing fallback SVG:', err);
+                    if (fbSvg) fbSvg.style.display = 'block';
+                    return;
+                }
+
+                const scene = new THREE.Scene();
+                const cam = new THREE.OrthographicCamera(0, 1, 0, 1, 1, 4000);
+                cam.position.z = 1000;
+                scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x140c2a, 1.1));
+                const key = new THREE.DirectionalLight(0xfff3e4, 2.4);
+                key.position.set(-0.5, -1, 0.9);
+                scene.add(key);
+                const bounce = new THREE.DirectionalLight(0xff7a3d, 0.45);
+                bounce.position.set(1, 0.2, 0.3);
+                scene.add(bounce);
+
+                const tPos = new Float32Array(M * SIDES * 3);
+                const tNor = new Float32Array(M * SIDES * 3);
+                const idx = [];
+                for (let i = 0; i < M - 1; i++) {
+                    for (let j = 0; j < SIDES; j++) {
+                        const a = i * SIDES + j;
+                        const b = i * SIDES + ((j + 1) % SIDES);
+                        const c = a + SIDES;
+                        const d = b + SIDES;
+                        idx.push(a, c, b, b, c, d);
+                    }
+                }
+                const tGeo = new THREE.BufferGeometry();
+                tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3).setUsage(THREE.DynamicDrawUsage));
+                tGeo.setAttribute('normal', new THREE.BufferAttribute(tNor, 3).setUsage(THREE.DynamicDrawUsage));
+                tGeo.setIndex(idx);
+                const tMat = new THREE.MeshStandardMaterial({
+                    color: 0xebe7df, roughness: 0.36, metalness: 0.05,
+                    side: THREE.DoubleSide, transparent: true, opacity: 0
+                });
+                const tether = new THREE.Mesh(tGeo, tMat);
+                tether.frustumCulled = false;
+                scene.add(tether);
+
+                const tex = new THREE.Texture();
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.flipY = false;
+                tex.anisotropy = 4;
+                const aMat = new THREE.MeshBasicMaterial({
+                    map: tex, transparent: true, opacity: 0,
+                    depthTest: false, toneMapped: false, side: THREE.DoubleSide
+                });
+                const glint = { value: -1 };
+                aMat.onBeforeCompile = (sh) => {
+                    sh.uniforms.uGlint = glint;
+                    sh.fragmentShader =
+                        'uniform float uGlint;\n' +
+                        sh.fragmentShader.replace(
+                            '#include <map_fragment>',
+                            `#include <map_fragment>
+                            vec2 vq = (vMapUv - vec2(0.255, 0.088)) / vec2(0.115, 0.08);
+                            float glass = smoothstep(1.0, 0.75, length(vq)) * smoothstep(0.42, 0.16, dot(diffuseColor.rgb, vec3(0.333)));
+                            float band = exp(-pow((vMapUv.x * 0.8 + vMapUv.y - uGlint) / 0.022, 2.0)) + 0.35 * exp(-pow((vMapUv.x * 0.8 + vMapUv.y - uGlint + 0.06) / 0.01, 2.0));
+                            diffuseColor.rgb += glass * band * vec3(0.95, 0.97, 1.0) * 0.85;`
+                        );
+                };
+                const astro = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), aMat);
+                astro.renderOrder = 2;
+                scene.add(astro);
+
+                let mask = null;
+                const MW = 141, MH = 150;
+                const img = new Image();
+                img.src = IMG;
+
+                let W = 1, H = 1, mobile = false, aw = 1, ah = 1, I = 1, rad = 4, L = 1;
+                let hx = 0, hy = 0, ax = 0, ay = 0;
+                const A = { x: 0, y: 0, vx: 0, vy: 0, a: 0, w: 0 };
+                const px = new Float32Array(N), py = new Float32Array(N), pz = new Float32Array(N);
+                const ox = new Float32Array(N), oy = new Float32Array(N), oz = new Float32Array(N);
+                const sx = new Float32Array(M), sy = new Float32Array(M), sz = new Float32Array(M);
+                const drag = { on: false, rx: 0, ry: 0, tx: 0, ty: 0, id: -1 };
+                let grabbed = false, taut = 0, Lhome = 1, intro = 1, glintAt = 2.2, hasImage = false;
+                const I0 = { x: 0, y: 0, a: 0 };
+
+                const LB = letterEls.map(() => ({ hx: 0, hy: 0, hw: 0, hh: 0, x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 }));
+
+                const measure = () => {
+                    const wr = el.getBoundingClientRect();
+                    letterEls.forEach((s, i) => {
+                        const prev = s.style.transform;
+                        s.style.transform = '';
+                        const r = s.getBoundingClientRect();
+                        s.style.transform = prev;
+                        LB[i].hw = r.width / 2;
+                        LB[i].hh = r.height * 0.45;
+                        LB[i].hx = r.left - wr.left + LB[i].hw;
+                        LB[i].hy = r.top - wr.top + r.height / 2;
+                    });
+                };
+
+                const attach = () => {
+                    const lx = (ATTACH[0] - 0.5) * aw;
+                    const ly = (ATTACH[1] - 0.5) * ah;
+                    const c = Math.cos(A.a), s = Math.sin(A.a);
+                    return [A.x + lx * c - ly * s, A.y + lx * s + ly * c, lx * c - ly * s, lx * s + ly * c];
+                };
+
+                const layout = (first) => {
+                    W = el.clientWidth || window.innerWidth || 1;
+                    H = el.clientHeight || window.innerHeight || 1;
+                    mobile = W < 900;
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    sdRenderer.setPixelRatio(dpr);
+                    sdRenderer.setSize(W, H, false);
+                    sc.width = fc.width = Math.round(W * dpr);
+                    sc.height = fc.height = Math.round(H * dpr);
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    fx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    measure();
+                    cam.left = 0; cam.right = W; cam.top = 0; cam.bottom = H;
+                    cam.updateProjectionMatrix();
+
+                    aw = mobile ? Math.min(W * 0.56, 225) : Math.min(W * 0.36, (H * 0.78 * IW) / IH);
+                    ah = (aw * IH) / IW;
+                    hx = mobile ? W * 0.58 : W * 0.72;
+                    hy = mobile ? H * 0.79 : H * 0.54;
+                    ax = -30;
+                    ay = mobile ? H * 0.84 : H * 0.62;
+                    I = ((aw * aw + ah * ah) / 12) * 0.7;
+                    rad = Math.max(2.6, aw * 0.0105);
+                    astro.scale.set(aw, ah, 1);
+
+                    A.x = hx; A.y = hy; A.a = -0.04; A.vx = A.vy = A.w = 0;
+                    let [tx, ty] = attach();
+                    Lhome = L = Math.hypot(tx - ax, ty - ay) * 1.3;
+
+                    intro = first && !sdReduce ? 0 : 1;
+                    if (intro < 1) {
+                        I0.x = A.x = W + aw * 0.28;
+                        I0.y = A.y = hy - ah * (mobile ? 0.04 : 0.14);
+                        I0.a = A.a = 0.42;
+                        [tx, ty] = attach();
+                    }
+                    const d = Math.hypot(tx - ax, ty - ay) || 1;
+                    if (intro < 1) L = d * 1.02;
+                    const nx = -(ty - ay) / d, ny = (tx - ax) / d;
+                    for (let i = 0; i < N; i++) {
+                        const u = i / (N - 1);
+                        const amp = Math.sin(u * Math.PI) * Math.sin(u * Math.PI * 2.4) * d * (intro < 1 ? 0.01 : 0.16);
+                        px[i] = ox[i] = ax + (tx - ax) * u + nx * amp;
+                        py[i] = oy[i] = ay + (ty - ay) * u + ny * amp;
+                        pz[i] = oz[i] = Math.sin(u * 9) * d * 0.04;
+                    }
+                };
+
+                const seg = () => L / (N - 1);
+                const step = (dt, elapsed) => {
+                    let fx = 0, fy = 0, tq = 0;
+                    if (intro < 1) {
+                        intro = Math.min(1, intro + dt / INTRO);
+                        const e = 1 - Math.pow(1 - intro, 3);
+                        const de = (3 * Math.pow(1 - intro, 2)) / INTRO;
+                        const arc = ah * 0.14;
+                        A.x = I0.x + (hx - I0.x) * e;
+                        A.y = I0.y + (hy - I0.y) * e - Math.sin(e * Math.PI) * arc;
+                        A.a = I0.a + (-0.04 - I0.a) * e;
+                        A.vx = (hx - I0.x) * de;
+                        A.vy = (hy - I0.y) * de - Math.cos(e * Math.PI) * Math.PI * de * arc;
+                        A.w = (-0.04 - I0.a) * de;
+                        const [bx0, by0] = attach();
+                        L = Math.max(Lhome, Math.hypot(bx0 - ax, by0 - ay) * 1.02);
+                    } else if (drag.on) {
+                        const c = Math.cos(A.a), s = Math.sin(A.a);
+                        const rx = drag.rx * c - drag.ry * s;
+                        const ry = drag.rx * s + drag.ry * c;
+                        const gx = A.x + rx, gy = A.y + ry;
+                        fx = (drag.tx - gx) * 110 - A.vx * 16;
+                        fy = (drag.ty - gy) * 110 - A.vy * 16;
+                        tq = (rx * fy - ry * fx) / I;
+                        A.w *= 1 - 3 * dt;
+                    } else {
+                        const wx = sdReduce ? 0 : Math.sin(elapsed * 0.31) * aw * 0.035 + Math.sin(elapsed * 0.17) * aw * 0.02;
+                        const wy = sdReduce ? 0 : Math.cos(elapsed * 0.23) * ah * 0.03;
+                        fx = (hx + wx - A.x) * 0.9 - A.vx * 0.75;
+                        fy = (hy + wy - A.y) * 0.9 - A.vy * 0.75;
+                        const mx = aw * 0.42, my = ah * 0.4;
+                        const wall = (p, lo, hi, v) => p < lo ? (lo - p) * 60 - v * 4 : p > hi ? (hi - p) * 60 - v * 4 : 0;
+                        fx += wall(A.x, mx, W - mx, A.vx);
+                        fy += wall(A.y, my, H - my, A.vy);
+                        const aT = -0.04 + (sdReduce ? 0 : Math.sin(elapsed * 0.21) * 0.07);
+                        tq = -(A.a - aT) * 0.8 - A.w * 0.5;
+                    }
+                    if (intro >= 1) {
+                        A.vx += fx * dt; A.vy += fy * dt; A.w += tq * dt;
+                        const sp = Math.hypot(A.vx, A.vy);
+                        const max = Math.max(W, H) * 1.3;
+                        if (sp > max) { A.vx *= max / sp; A.vy *= max / sp; }
+                        A.w = clamp(A.w, -7, 7);
+                        A.x += A.vx * dt; A.y += A.vy * dt; A.a += A.w * dt;
+                    }
+
+                    if (intro >= 1 && Math.hypot(A.vx, A.vy) > aw * 0.3) {
+                        const c = Math.cos(A.a), s = Math.sin(A.a);
+                        for (const [u, v, rr] of BODY) {
+                            const lx = (u - 0.5) * aw, ly = (v - 0.5) * ah;
+                            const wx = A.x + lx * c - ly * s, wy = A.y + lx * s + ly * c;
+                            const r = rr * aw;
+                            const pvx = A.vx - A.w * (wy - A.y), pvy = A.vy + A.w * (wx - A.x);
+                            for (const b of LB) {
+                                const cx = b.hx + b.x, cy = b.hy + b.y;
+                                const qx = clamp(wx, cx - b.hw, cx + b.hw);
+                                const qy = clamp(wy, cy - b.hh, cy + b.hh);
+                                const ex = qx - wx, ey = qy - wy;
+                                const d = Math.hypot(ex, ey);
+                                if (d >= r || d < 0.01) continue;
+                                const nx = ex / d, ny = ey / d;
+                                const rel = (pvx - b.vx) * nx + (pvy - b.vy) * ny;
+                                if (rel <= 0) continue;
+                                b.vx += nx * rel * 1.1; b.vy += ny * rel * 1.1;
+                                b.vr += (((qx - cx) * ny - (qy - cy) * nx) * rel * 2.2) / (b.hw * b.hw + b.hh * b.hh || 1);
+                                A.vx -= nx * rel * 0.1; A.vy -= ny * rel * 0.1;
+                            }
+                        }
+                    }
+
+                    let [bx, by, rx, ry] = attach();
+                    let dx = bx - ax, dy = by - ay;
+                    let len = Math.hypot(dx, dy) || 1e-6;
+                    const lim = L * 0.97;
+                    taut += ((len > lim && intro >= 1 ? 1 : 0) - taut) * 0.08;
+                    if (len > lim && intro >= 1) {
+                        const nx = dx / len, ny = dy / len;
+                        A.x -= nx * (len - lim); A.y -= ny * (len - lim);
+                        const vr = (A.vx - A.w * ry) * nx + (A.vy + A.w * rx) * ny;
+                        if (vr > 0) {
+                            const rn = rx * ny - ry * nx;
+                            const j = -(1.35 * vr) / (1 + (rn * rn) / I);
+                            A.vx += j * nx; A.vy += j * ny; A.w += (rn * j) / I;
+                        }
+                        [bx, by, rx, ry] = attach();
+                        dx = bx - ax; dy = by - ay; len = Math.hypot(dx, dy);
+                    }
+
+                    const damp = 1 - 0.9 * dt, dt2 = dt * dt, k = sdReduce ? 0 : 1;
+                    for (let i = 1; i < N - 1; i++) {
+                        const vx = (px[i] - ox[i]) * damp;
+                        const vy = (py[i] - oy[i]) * damp;
+                        const vz = (pz[i] - oz[i]) * damp;
+                        ox[i] = px[i]; oy[i] = py[i]; oz[i] = pz[i];
+                        px[i] += vx + k * Math.sin(elapsed * 0.7 + i * 0.45) * 18 * dt2;
+                        py[i] += vy + k * Math.cos(elapsed * 0.55 + i * 0.33) * 18 * dt2;
+                        pz[i] += vz + (k * Math.sin(elapsed * 0.6 + i * 0.29) * 40 - pz[i] * 0.6) * dt2;
+                    }
+                    const rest = seg();
+                    for (let it = 0; it < 22; it++) {
+                        px[0] = ax; py[0] = ay; pz[0] = 0;
+                        px[N - 1] = bx; py[N - 1] = by; pz[N - 1] = 0;
+                        for (let i = 0; i < N - 1; i++) {
+                            const ex = px[i + 1] - px[i], ey = py[i + 1] - py[i], ez = pz[i + 1] - pz[i];
+                            const d = Math.hypot(ex, ey, ez) || 1e-6;
+                            const f = ((d - rest) / d) * 0.5;
+                            const w0 = i === 0 ? 0 : 1, w1 = i + 1 === N - 1 ? 0 : 1;
+                            const ws = w0 + w1 || 1;
+                            px[i] += (ex * f * 2 * w0) / ws; py[i] += (ey * f * 2 * w0) / ws; pz[i] += (ez * f * 2 * w0) / ws;
+                            px[i + 1] -= (ex * f * 2 * w1) / ws; py[i + 1] -= (ey * f * 2 * w1) / ws; pz[i + 1] -= (ez * f * 2 * w1) / ws;
+                        }
+                    }
+                    ox[N - 1] = px[N - 1] = bx; oy[N - 1] = py[N - 1] = by;
+                    return len;
+                };
+
+                const cr = (a, b, c, d, u) =>
+                    0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u);
+
+                const buildTube = () => {
+                    let m = 0;
+                    for (let i = 0; i < N - 1; i++) {
+                        const i0 = Math.max(0, i - 1), i3 = Math.min(N - 1, i + 2);
+                        for (let k = 0; k < SUB; k++) {
+                            const u = k / SUB;
+                            sx[m] = cr(px[i0], px[i], px[i + 1], px[i3], u);
+                            sy[m] = cr(py[i0], py[i], py[i + 1], py[i3], u);
+                            sz[m] = cr(pz[i0], pz[i], pz[i + 1], pz[i3], u);
+                            m++;
+                        }
+                    }
+                    sx[m] = px[N - 1]; sy[m] = py[N - 1]; sz[m] = pz[N - 1];
+
+                    let nx = 0, ny = 0, nz = 1;
+                    for (let i = 0; i < M; i++) {
+                        const a = Math.max(0, i - 1), b = Math.min(M - 1, i + 1);
+                        let tx = sx[b] - sx[a], ty = sy[b] - sy[a], tz = sz[b] - sz[a];
+                        const tl = Math.hypot(tx, ty, tz) || 1;
+                        tx /= tl; ty /= tl; tz /= tl;
+                        const dp = nx * tx + ny * ty + nz * tz;
+                        nx -= tx * dp; ny -= ty * dp; nz -= tz * dp;
+                        let nl = Math.hypot(nx, ny, nz);
+                        if (nl < 1e-4) { nx = -ty; ny = tx; nz = 0; nl = Math.hypot(nx, ny) || 1; }
+                        nx /= nl; ny /= nl; nz /= nl;
+                        const bix = ty * nz - tz * ny, biy = tz * nx - tx * nz, biz = tx * ny - ty * nx;
+                        for (let j = 0; j < SIDES; j++) {
+                            const th = (j / SIDES) * Math.PI * 2;
+                            const c = Math.cos(th), s = Math.sin(th);
+                            const qx = nx * c + bix * s, qy = ny * c + biy * s, qz = nz * c + biz * s;
+                            const o = (i * SIDES + j) * 3;
+                            tNor[o] = qx; tNor[o + 1] = qy; tNor[o + 2] = qz;
+                            tPos[o] = sx[i] + qx * rad; tPos[o + 1] = sy[i] + qy * rad; tPos[o + 2] = sz[i] + qz * rad;
+                        }
+                    }
+                    tGeo.attributes.position.needsUpdate = true;
+                    tGeo.attributes.normal.needsUpdate = true;
+                };
+
+                const starsArr = Array.from({ length: 280 }, () => ({
+                    x: Math.random(), y: Math.random(),
+                    r: 0.35 + Math.pow(Math.random(), 3) * 1.5,
+                    z: 0.2 + Math.random() * 0.8,
+                    ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 2
+                }));
+
+                const drawStars = (elapsed, dt) => {
+                    ctx.clearRect(0, 0, W, H);
+                    const offX = (A.x - hx) * 0.04, offY = (A.y - hy) * 0.04;
+                    for (const s of starsArr) {
+                        if (!sdReduce) {
+                            s.x -= s.z * dt * 0.006;
+                            if (s.x < -0.02) s.x += 1.04;
+                        }
+                        const x = s.x * W - offX * s.z, y = s.y * H - offY * s.z;
+                        const tw = sdReduce ? 0.8 : 0.55 + 0.45 * Math.sin(elapsed * s.sp + s.ph);
+                        ctx.globalAlpha = tw * (0.35 + s.z * 0.65);
+                        ctx.fillStyle = s.r > 1.3 ? '#fff4e6' : '#dfe6ff';
+                        ctx.beginPath(); ctx.arc(x, y, s.r, 0, 6.283); ctx.fill();
+                    }
+                    ctx.globalAlpha = 1;
+                };
+
+                const dustArr = Array.from({ length: 16 }, () => ({
+                    x: Math.random(), y: Math.random(),
+                    r: 1.5 + Math.random() * 4.5,
+                    z: 0.5 + Math.random(), a: 0.12 + Math.random() * 0.3
+                }));
+
+                const drawDust = (dt) => {
+                    fx2.clearRect(0, 0, W, H);
+                    const offX = (A.x - hx) * 0.12, offY = (A.y - hy) * 0.12;
+                    for (const d of dustArr) {
+                        if (!sdReduce) {
+                            d.x -= d.z * dt * 0.02;
+                            d.y += Math.sin(d.x * 9 + d.z) * dt * 0.002;
+                            if (d.x < -0.05) { d.x = 1.05; d.y = Math.random(); }
+                        }
+                        const x = d.x * W - offX * d.z, y = d.y * H - offY * d.z;
+                        const r = d.r * (mobile ? 0.7 : 1);
+                        const g = fx2.createRadialGradient(x, y, 0, x, y, r * 2.2);
+                        g.addColorStop(0, `rgba(235,240,255,${d.a})`);
+                        g.addColorStop(0.45, `rgba(235,240,255,${d.a * 0.45})`);
+                        g.addColorStop(1, 'rgba(235,240,255,0)');
+                        fx2.fillStyle = g;
+                        fx2.beginPath(); fx2.arc(x, y, r * 2.2, 0, 6.283); fx2.fill();
+                    }
+                };
+
+                const local = (cx, cy) => {
+                    const r = gc.getBoundingClientRect();
+                    const x = cx - r.left, y = cy - r.top;
+                    const dx = x - A.x, dy = y - A.y;
+                    const c = Math.cos(A.a), s = Math.sin(A.a);
+                    return { x, y, lx: dx * c + dy * s, ly: -dx * s + dy * c };
+                };
+
+                const hit = (lx, ly) => {
+                    if (!hasImage) return false;
+                    const u = lx / aw + 0.5, v = ly / ah + 0.5;
+                    if (u < 0 || u > 1 || v < 0 || v > 1) return false;
+                    if (!mask) return true;
+                    return mask[(Math.floor(v * (MH - 1)) * MW + Math.floor(u * (MW - 1))) * 4 + 3] > 30;
+                };
+
+                let t = 0, raf = 0, last = 0, acc = 0, ready = false, shown = 0, alive = true, hudAt = 0, measured = false;
+
+                const down = (e) => {
+                    if (!sdActive) return;
+                    const p = local(e.clientX, e.clientY);
+                    if (!hit(p.lx, p.ly)) return;
+                    intro = 1;
+                    drag.on = true; drag.id = e.pointerId;
+                    drag.rx = p.lx; drag.ry = p.ly;
+                    drag.tx = p.x; drag.ty = p.y;
+                    try { gc.setPointerCapture(e.pointerId); } catch {}
+                    gc.style.cursor = 'grabbing';
+                    gc.style.touchAction = 'none';
+                    if (!grabbed) {
+                        grabbed = true;
+                        if (hint) hint.style.opacity = '0';
+                    }
+                    if (sdReduce && sdRenderOnce) sdRenderOnce();
+                };
+                const move = (e) => {
+                    const p = local(e.clientX, e.clientY);
+                    if (drag.on && e.pointerId === drag.id) {
+                        drag.tx = p.x; drag.ty = p.y;
+                        if (sdReduce && sdRenderOnce) sdRenderOnce();
+                        return;
+                    }
+                    if (e.pointerType === 'mouse' && sdActive) gc.style.cursor = hit(p.lx, p.ly) ? 'grab' : '';
+                };
+                const up = (e) => {
+                    if (!drag.on || e.pointerId !== drag.id) return;
+                    drag.on = false;
+                    gc.style.cursor = 'grab';
+                    gc.style.touchAction = 'pan-y';
+                    A.vx *= 1.15; A.vy *= 1.15;
+                    glintAt = t + 0.25;
+                };
+                const tstart = (e) => {
+                    if (!sdActive) return;
+                    const touch = e.touches[0];
+                    if (!touch) return;
+                    const p = local(touch.clientX, touch.clientY);
+                    if (hit(p.lx, p.ly)) e.preventDefault();
+                };
+
+                gc.addEventListener('pointerdown', down);
+                gc.addEventListener('pointermove', move);
+                gc.addEventListener('pointerup', up);
+                gc.addEventListener('pointercancel', up);
+                gc.addEventListener('touchstart', tstart, { passive: false });
+
+                const ro = typeof ResizeObserver !== 'undefined'
+                    ? new ResizeObserver(() => {
+                        if (el.clientWidth !== W || el.clientHeight !== H) {
+                            layout(false);
+                            if (sdRenderOnce) sdRenderOnce();
+                        }
+                    })
+                    : null;
+                layout(true);
+
+                const extractAlphaMask = (source) => {
+                    const mc = document.createElement('canvas');
+                    mc.width = MW; mc.height = MH;
+                    const mx = mc.getContext('2d');
+                    if (!mx) return null;
+                    mx.drawImage(source, 0, 0, MW, MH);
+                    try { return mx.getImageData(0, 0, MW, MH).data; } catch { return null; }
+                };
+
+                const finishReady = (source, isFallback) => {
+                    if (!alive) return;
+                    if (source) {
+                        tex.image = source;
+                        tex.needsUpdate = true;
+                        mask = extractAlphaMask(source);
+                        hasImage = true;
+                        el.dataset.spaceReady = isFallback ? 'fallback' : '1';
+                    } else {
+                        hasImage = false;
+                        if (fbSvg) fbSvg.style.display = 'block';
+                    }
+                    ready = true;
+                    ro?.observe(el);
+                    if (sdRenderOnce) sdRenderOnce();
+                    if (sdKick) sdKick();
+                };
+
+                img.onload = () => finishReady(img, false);
+                img.onerror = () => finishReady(createFallbackAstronautCanvas(), true);
+
+                const onLost = (e) => {
+                    e.preventDefault();
+                    alive = false;
+                    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+                    if (fbSvg) fbSvg.style.display = 'block';
+                };
+                gc.addEventListener('webglcontextlost', onLost);
+
+                const renderStep = (now, dt) => {
+                    if (!ready) { drawStars(0, dt); return; }
+                    t += dt;
+                    acc += dt;
+                    let len = 0;
+                    if (sdReduce) {
+                        len = step(1 / 120, t);
+                        acc = 0;
+                    } else {
+                        while (acc >= 1 / 120) { len = step(1 / 120, t); acc -= 1 / 120; }
+                    }
+                    if (!len) {
+                        const [bx, by] = attach();
+                        len = Math.hypot(bx - ax, by - ay);
+                    }
+                    shown = sdReduce ? 1 : Math.min(1, shown + dt / 1.1);
+                    const e = 1 - Math.pow(1 - shown, 3);
+                    aMat.opacity = hasImage ? e : 0;
+                    tMat.opacity = hasImage ? e : 0;
+                    astro.position.set(A.x, A.y, 10);
+                    astro.rotation.z = A.a;
+                    buildTube();
+                    drawStars(t, dt);
+                    drawDust(dt);
+
+                    if (t > 1.0 && !measured) { measure(); measured = true; }
+                    LB.forEach((b, i) => {
+                        const bx = sdReduce ? 0 : Math.sin(t * 0.45 + i * 1.7) * H * 0.004;
+                        const by = sdReduce ? 0 : Math.sin(t * 0.6 + i * 2.3) * H * 0.0055;
+                        const br = sdReduce ? 0 : Math.sin(t * 0.38 + i * 1.1) * 0.012;
+                        b.vx += (-(b.x - bx) * 3.2 - b.vx * 1.5) * dt;
+                        b.vy += (-(b.y - by) * 3.2 - b.vy * 1.5) * dt;
+                        b.vr += (-(b.r - br) * 3 - b.vr * 1.4) * dt;
+                        b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt;
+                        const sEl = letterEls[i];
+                        if (sEl) sEl.style.transform = `translate3d(${b.x.toFixed(2)}px,${b.y.toFixed(2)}px,0) rotate(${b.r.toFixed(4)}rad)`;
+                    });
+
+                    if (!sdReduce) {
+                        if (t > glintAt + 1.2) glintAt = t + 4.5 + Math.random() * 2.5;
+                        glint.value = t < glintAt ? -1 : -0.05 + (t - glintAt) * 0.6;
+                    }
+                    sdRenderer.render(scene, cam);
+                    if (now - hudAt > 90) {
+                        hudAt = now;
+                        const used = clamp(len / L, 0, 1);
+                        if (hudT) hudT.textContent = (used * TETHER_M).toFixed(1).padStart(4, '0');
+                        if (hudV) hudV.textContent = ((Math.hypot(A.vx, A.vy) / aw) * 1.8).toFixed(2);
+                        if (hudBar) {
+                            hudBar.style.transform = `scaleX(${used})`;
+                            hudBar.style.background = taut > 0.5 ? '#FF5A1F' : '';
+                        }
+                    }
+                };
+
+                sdRenderOnce = () => {
+                    if (!alive) return;
+                    renderStep(performance.now(), 0.016);
+                };
+
+                const frame = (now) => {
+                    if (!alive || !sdActive || sdHidden || sdReduce) {
+                        raf = 0; last = 0; return;
+                    }
+                    raf = requestAnimationFrame(frame);
+                    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+                    last = now;
+                    renderStep(now, dt);
+                };
+
+                sdKick = () => {
+                    if (!alive) return;
+                    if (sdActive && !sdHidden && !sdReduce && !raf) {
+                        last = 0;
+                        raf = requestAnimationFrame(frame);
+                    } else if ((sdReduce || !raf) && sdActive && !sdHidden) {
+                        renderStep(performance.now(), 0.016);
+                    } else if ((!sdActive || sdHidden || sdReduce) && raf) {
+                        cancelAnimationFrame(raf);
+                        raf = 0;
+                        last = 0;
+                    }
+                };
+
+                sdCleanup = () => {
+                    alive = false;
+                    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+                    ro?.disconnect();
+                    img.onload = null; img.onerror = null; img.src = '';
+                    gc.removeEventListener('webglcontextlost', onLost);
+                    gc.removeEventListener('pointerdown', down);
+                    gc.removeEventListener('pointermove', move);
+                    gc.removeEventListener('pointerup', up);
+                    gc.removeEventListener('pointercancel', up);
+                    gc.removeEventListener('touchstart', tstart);
+                    tGeo.dispose(); tMat.dispose();
+                    astro.geometry.dispose(); aMat.dispose();
+                    tex.dispose(); sdRenderer.dispose();
+                    sdCleanup = null; sdKick = null; sdRenderOnce = null;
+                };
+                sdKick();
+            };
+
+            window.setSpaceDriftActive = function(active) {
+                sdActive = !!active;
+                if (sdActive && !sdCleanup) window.startSpaceDrift();
+                if (sdKick) sdKick();
+            };
+            window.setSpaceDriftHidden = function(hidden) {
+                sdHidden = !!hidden;
+                if (sdKick) sdKick();
+            };
+            window.setSpaceDriftReducedMotion = function(reduced) {
+                sdReduce = !!reduced;
+                if (sdKick) sdKick();
+            };
+            window.disposeSpaceDrift = function() {
+                if (sdCleanup) sdCleanup();
+            };
+        })();
+
+        // ============================================
+        // PART E2: LENS CLOCK ENGINE (@louisstudios port, vanilla WebGL + Canvas)
+        // ============================================
+        (function setupLensClock() {
+            const NUMERALS = [
+                { p: [-356, -1300, -356, -1000, -356, -700, -356, -442], w: [112, 112] },
+                { p: [-138, -863, -67, -971, 35, -1007, 156, -996, 252, -996, 391, -872, 343, -805, 317, -737, 129, -626, -150, -440], w: [93, 104, 89, 67] },
+                { p: [-165, -437, 21, -437, 208, -437, 394, -437], w: [62, 62] },
+                { p: [-1130, -120, -1130, -269, -1029, -357, -952, -340, -755, -344, -639, -211, -605, -168, -597, -8, -728, 91, -888, 114, -1110, 148, -1175, 31, -1130, -120], w: [105, 86, 141, 78, 123] },
+                { p: [-605, -168, -546, 118, -545, 90, -593, 165, -651, 256, -659, 314, -748, 369, -923, 477, -1047, 399, -1103, 397], w: [141, 140, 112, 30] },
+                { p: [556, -293, 635, -424, 812, -441, 916, -458], w: [145, 81] },
+                { p: [783, -38, 811, -37, 896, -40, 1059, -34], w: [97, 95] },
+                { p: [526, 253, 617, 363, 722, 390, 884, 402], w: [141, 92] },
+                { p: [426, 574, 321, 465, 147, 428, 62, 424, -282, 421, -444, 555, -494, 781, -500, 919, -522, 1084, -579, 1250], w: [153, 104, 190, 122] },
+                { p: [-503, 1262, -500, 940, -261, 790, 11, 791, 311, 788, 580, 966, 552, 1255], w: [102, 108, 183] },
+            ];
+            const TICKS = [43.7, 136.5, 229.3, 310.6];
+            const HAND = {
+                hour: { r0: 0.056, r1: 0.546, w: 0.09, i0: 0.293, i1: 0.526, iw: 0.041 },
+                minute: { r0: 0.063, r1: 0.944, w: 0.081, s0: 0.445, s1: 0.919, sw: 0.045 },
+                second: { tail: 0.07, tip: 1.0, w: 0.021, tw: 0.023, ring: 0.03, hole: 0.0168 },
+            };
+            const DIAL = 0.467;
+            const TIME_ZONE = 'Asia/Kolkata';
+            const INK = [251 / 255, 247 / 255, 235 / 255]; // #fbf7eb
+            const ACC = [242 / 255, 42 / 255, 12 / 255];   // #f22a0c
+            const LIGHT = [0.93, 0.37];
+            const SHADE = {
+                minuteDial: { off: 0.035, blur: 0.082, alpha: 0.5 },
+                hourDial: { off: 0.065, blur: 0.075, alpha: 0.55 },
+                hourNear: { off: 0.02, blur: 0.09, alpha: 0.78 },
+                secondDial: { off: 0.04, blur: 0.03, alpha: 0.32 },
+                secondNear: { off: 0.01, blur: 0.03, alpha: 0.35 },
+            };
+            const VERT = `attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.0,1.0);}`;
+            const FRAG = `
+precision highp float;
+uniform sampler2D uTex;
+uniform vec2 uRes;
+uniform float uScale;
+uniform float uA;
+uniform vec3 uHover;
+uniform vec3 uInk;
+uniform float uTexN;
+const float PI = 3.14159265;
+vec2 toSrc(vec2 p) {
+  vec2 d = p - uHover.xy;
+  p -= d * uHover.z * exp(-dot(d, d) * 4.9);
+  float r = length(p);
+  float rc = min(r, 1.0);
+  float s = uA > 0.001 ? sin(rc * uA) / sin(uA) : rc;
+  return r > 1e-6 ? p * (s / r) : p;
+}
+float wrapd(float a, float c) { return mod(a - c + PI, 2.0 * PI) - PI; }
+void main() {
+  vec2 fc = gl_FragCoord.xy;
+  vec2 p = vec2(fc.x - uRes.x * 0.5, uRes.y * 0.5 - fc.y) / uScale;
+  float rho = length(p);
+  if (rho > 1.12) { gl_FragColor = vec4(0.0); return; }
+  float t = clamp((rho - 0.76) / 0.23, 0.0, 1.0);
+  float sig = 0.0003 + 0.016 * pow(t, 1.8);
+  float bias = log2(max(1.0, sig * uTexN * 0.18));
+  vec2 ink = vec2(0.0);
+  float ws = 0.0;
+  for (int i = 0; i < 16; i++) {
+    float fi = float(i);
+    float rr = sqrt((fi + 0.5) / 16.0) * 2.2;
+    float th = fi * 2.39996;
+    float w = exp(-0.5 * rr * rr);
+    ink += texture2D(uTex, toSrc(p + vec2(cos(th), sin(th)) * rr * sig) * 0.5 + 0.5, bias).rg * w;
+    ws += w;
+  }
+  ink /= ws;
+  float x = rho - 0.62;
+  float k = 0.5 * (x + sqrt(x * x + 0.003));
+  float base = 0.141 * exp(-4.6 * k);
+  vec2 g = (p - vec2(0.0, 0.54)) / vec2(0.345, 0.235);
+  float lift = 0.30 * exp(-0.5 * dot(g, g));
+  float ring = 0.1 * exp(-0.5 * pow((rho - 0.986) / 0.014, 2.0));
+  vec3 c = vec3(base + lift + ring);
+  c = mix(c, uInk * 0.74, clamp(ink.g, 0.0, 1.0));
+  c = mix(c, uInk, clamp(ink.r, 0.0, 1.0));
+  float es = max(sig, 0.004);
+  float inside = 1.0 - smoothstep(1.009 - 1.8 * es, 1.009 + 1.8 * es, rho);
+  vec4 col = vec4(c * inside, inside);
+  float ang = atan(p.x, -p.y);
+  float dA = wrapd(ang, radians(145.0)) / radians(18.0);
+  float lobeA = exp(-0.5 * dA * dA) * smoothstep(0.962, 0.995, rho) * (1.0 - smoothstep(0.995, 1.095, rho)) * 0.5;
+  float dB = wrapd(ang, radians(328.0)) / radians(22.0);
+  float lobeB = exp(-0.5 * dB * dB) * pow(smoothstep(0.82, 0.975, rho), 1.5) * (1.0 - smoothstep(0.975, 1.03, rho)) * 0.4;
+  float L = lobeA + lobeB;
+  col.rgb = col.rgb + L * (1.0 - col.rgb);
+  col.a = col.a + L * (1.0 - col.a);
+  gl_FragColor = col;
+}`;
+
+            const cubic = (a, b, c, d, t) => {
+                const u = 1 - t;
+                return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+            };
+            const cssRgb = (c, k = 1) => `rgb(${c.map((v) => Math.round(v * k * 255)).join(',')})`;
+            const easeOutBack = (t) => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+            const pad2 = (n) => String(n).padStart(2, '0');
+
+            let fmt;
+            try {
+                fmt = new Intl.DateTimeFormat('en-US', {
+                    timeZone: TIME_ZONE, hourCycle: 'h23',
+                    weekday: 'short', month: 'short', day: 'numeric',
+                    hour: 'numeric', minute: 'numeric', second: 'numeric'
+                });
+            } catch {
+                fmt = new Intl.DateTimeFormat('en-US', {
+                    hourCycle: 'h23', weekday: 'short', month: 'short', day: 'numeric',
+                    hour: 'numeric', minute: 'numeric', second: 'numeric'
+                });
+            }
+            const partsAt = (ms) => {
+                const p = {};
+                for (const x of fmt.formatToParts(new Date(ms))) p[x.type] = x.value;
+                return { h: +p.hour % 24, m: +p.minute, s: +p.second, date: `${p.weekday} ${p.month} ${p.day}`, key: Math.floor(ms / 1000) };
+            };
+
+            function paintSource(canvas, n) {
+                canvas.width = n; canvas.height = n;
+                const ctx = canvas.getContext('2d');
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = '#000';
+                ctx.fillRect(0, 0, n, n);
+                const k = n / 2000;
+                ctx.setTransform(k, 0, 0, k, n / 2, n / 2);
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#f00';
+                const STEPS = 48;
+                for (const s of NUMERALS) {
+                    const segs = (s.p.length - 2) / 6;
+                    for (let i = 0; i < segs; i++) {
+                        const o = i * 6;
+                        const [x0, y0, x1, y1, x2, y2, x3, y3] = s.p.slice(o, o + 8);
+                        const w0 = s.w[Math.min(i, s.w.length - 1)];
+                        const w1 = s.w[Math.min(i + 1, s.w.length - 1)];
+                        let px = x0, py = y0;
+                        for (let j = 1; j <= STEPS; j++) {
+                            const t = j / STEPS;
+                            const x = cubic(x0, x1, x2, x3, t), y = cubic(y0, y1, y2, y3, t);
+                            ctx.lineWidth = w0 + (w1 - w0) * (t - 0.5 / STEPS);
+                            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
+                            px = x; py = y;
+                        }
+                    }
+                }
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.fillStyle = '#0f0';
+                for (const a of TICKS) {
+                    const t = (a * Math.PI) / 180;
+                    const dx = Math.sin(t), dy = -Math.cos(t), nx = -dy, ny = dx;
+                    const r0 = 812, r1 = 1010, h0 = 2.6, h1 = 5.5;
+                    ctx.beginPath();
+                    ctx.moveTo(dx * r0 + nx * h0, dy * r0 + ny * h0);
+                    ctx.lineTo(dx * r1 + nx * h1, dy * r1 + ny * h1);
+                    ctx.lineTo(dx * r1 - nx * h1, dy * r1 - ny * h1);
+                    ctx.lineTo(dx * r0 - nx * h0, dy * r0 - ny * h0);
+                    ctx.closePath(); ctx.fill();
+                }
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+            }
+
+            function initGL(canvas, source) {
+                const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+                if (!gl) return null;
+                const sh = (type, src) => {
+                    const s = gl.createShader(type);
+                    gl.shaderSource(s, src); gl.compileShader(s);
+                    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+                    return s;
+                };
+                const vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);
+                if (!vs || !fs) return null;
+                const prog = gl.createProgram();
+                gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+                if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+                gl.useProgram(prog);
+                const buf = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+                const loc = gl.getAttribLocation(prog, 'aPos');
+                gl.enableVertexAttribArray(loc);
+                gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+                const tex = gl.createTexture();
+                gl.bindTexture(gl.TEXTURE_2D, tex);
+                gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+                gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+                gl.generateMipmap(gl.TEXTURE_2D);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                const u = {};
+                for (const name of ['uTex', 'uRes', 'uScale', 'uA', 'uHover', 'uInk', 'uTexN']) u[name] = gl.getUniformLocation(prog, name);
+                gl.uniform1i(u.uTex, 0);
+                return { gl, prog, tex, u };
+            }
+
+            function paintFallback(canvas, source, a) {
+                const W = canvas.width, n = Math.min(W, 420), sc = source.width;
+                const src = source.getContext('2d').getImageData(0, 0, sc, sc).data;
+                const off = document.createElement('canvas');
+                off.width = n; off.height = n;
+                const octx = off.getContext('2d');
+                const img = octx.createImageData(n, n);
+                const d = img.data, scale = n * DIAL;
+                const sm = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+                for (let y = 0; y < n; y++) {
+                    for (let x = 0; x < n; x++) {
+                        const px = (x + 0.5 - n / 2) / scale, py = (y + 0.5 - n / 2) / scale;
+                        const rho = Math.hypot(px, py), i = (y * n + x) * 4;
+                        const inside = 1 - sm(0.985, 1.015, rho);
+                        let r = 0, g = 0;
+                        if (inside > 0) {
+                            const rc = Math.min(rho, 1);
+                            const s = a > 0.001 ? Math.sin(rc * a) / Math.sin(a) : rc;
+                            const k = rho > 1e-6 ? s / rho : 1;
+                            const u = Math.min(sc - 1, Math.max(0, Math.floor((px * k * 0.5 + 0.5) * sc)));
+                            const v = Math.min(sc - 1, Math.max(0, Math.floor((py * k * 0.5 + 0.5) * sc)));
+                            const j = (v * sc + u) * 4;
+                            r = src[j] / 255; g = src[j + 1] / 255;
+                        }
+                        const xx = rho - 0.62, kk = 0.5 * (xx + Math.sqrt(xx * xx + 0.003));
+                        const gx = px / 0.345, gy = (py - 0.54) / 0.235;
+                        const bgv = 0.141 * Math.exp(-4.6 * kk) + 0.3 * Math.exp(-0.5 * (gx * gx + gy * gy));
+                        for (let c = 0; c < 3; c++) {
+                            let v = bgv + (INK[c] * 0.74 - bgv) * g;
+                            v = v + (INK[c] - v) * r;
+                            d[i + c] = Math.round(v * inside * 255);
+                        }
+                        d[i + 3] = Math.round(inside * 255);
+                    }
+                }
+                octx.putImageData(img, 0, 0);
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, W, W);
+                ctx.imageSmoothingEnabled = true;
+                ctx.drawImage(off, 0, 0, W, W);
+            }
+
+            function capsule(ctx, r0, r1, w) {
+                const h = w / 2;
+                ctx.beginPath();
+                ctx.moveTo(-h, -(r0 + h)); ctx.lineTo(-h, -(r1 - h));
+                ctx.arc(0, -(r1 - h), h, Math.PI, 0);
+                ctx.lineTo(h, -(r0 + h));
+                ctx.arc(0, -(r0 + h), h, 0, Math.PI);
+                ctx.closePath();
+            }
+
+            function drawHands(ctx, W, R, hA, mA, sA) {
+                const rad = Math.PI / 180;
+                const inkCss = cssRgb(INK), accCss = cssRgb(ACC);
+                const S = HAND.second, M = HAND.minute, H = HAND.hour;
+                const minuteBody = () => capsule(ctx, M.r0 * R, M.r1 * R, M.w * R);
+                const hourBody = () => capsule(ctx, H.r0 * R, H.r1 * R, H.w * R);
+                const secondBody = () => {
+                    const h = (S.w * R) / 2;
+                    ctx.beginPath();
+                    ctx.rect(-h, -S.tip * R, 2 * h, S.tip * R);
+                    ctx.moveTo((S.tw * R) / 2, 0); ctx.arc(0, 0, (S.tw * R) / 2, 0, Math.PI * 2);
+                    ctx.rect((-S.tw * R) / 2, 0, S.tw * R, S.tail * R - (S.tw * R) / 2);
+                    ctx.moveTo((S.tw * R) / 2, S.tail * R - (S.tw * R) / 2);
+                    ctx.arc(0, S.tail * R - (S.tw * R) / 2, (S.tw * R) / 2, 0, Math.PI * 2);
+                    ctx.moveTo(S.ring * R, 0); ctx.arc(0, 0, S.ring * R, 0, Math.PI * 2);
+                };
+                const FAR = W * 4;
+                const shadow = (body, angle, sh, op) => {
+                    ctx.save(); ctx.globalCompositeOperation = op;
+                    ctx.setTransform(1, 0, 0, 1, W / 2 - FAR, W / 2);
+                    ctx.rotate(angle * rad);
+                    ctx.shadowColor = `rgba(0,0,0,${sh.alpha})`;
+                    ctx.shadowBlur = sh.blur * R;
+                    ctx.shadowOffsetX = FAR + LIGHT[0] * sh.off * R;
+                    ctx.shadowOffsetY = LIGHT[1] * sh.off * R;
+                    ctx.fillStyle = '#000'; body(); ctx.fill(); ctx.restore();
+                };
+                const at = (angle) => { ctx.setTransform(1, 0, 0, 1, W / 2, W / 2); ctx.rotate(angle * rad); };
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.clearRect(0, 0, W, W);
+
+                at(mA); ctx.fillStyle = inkCss; minuteBody(); ctx.fill();
+                ctx.fillStyle = '#020101'; capsule(ctx, M.s0 * R, M.s1 * R, M.sw * R); ctx.fill();
+
+                shadow(hourBody, hA, SHADE.hourNear, 'source-atop');
+                at(hA); ctx.fillStyle = inkCss; hourBody(); ctx.fill();
+                ctx.fillStyle = cssRgb(ACC, 0.93); capsule(ctx, H.i0 * R, H.i1 * R, H.iw * R); ctx.fill();
+
+                shadow(secondBody, sA, SHADE.secondNear, 'source-atop');
+                at(sA);
+                const grad = ctx.createLinearGradient(0, -R * 0.86, 0, -R * S.tip);
+                grad.addColorStop(0, accCss);
+                grad.addColorStop(1, `rgba(${ACC.map((v) => Math.round(v * 255)).join(',')},0.45)`);
+                ctx.fillStyle = grad; ctx.fillRect((-S.w * R) / 2, -S.tip * R, S.w * R, S.tip * R * 0.2);
+                ctx.fillStyle = accCss;
+                ctx.beginPath(); ctx.rect((-S.w * R) / 2, -S.tip * R * 0.8 - 0.5, S.w * R, S.tip * R * 0.8 + 0.5); ctx.fill();
+                ctx.beginPath(); ctx.rect((-S.tw * R) / 2, 0, S.tw * R, S.tail * R - (S.tw * R) / 2);
+                ctx.arc(0, S.tail * R - (S.tw * R) / 2, (S.tw * R) / 2, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(0, 0, S.ring * R, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#070505'; ctx.beginPath(); ctx.arc(0, 0, S.hole * R, 0, Math.PI * 2); ctx.fill();
+
+                shadow(secondBody, sA, SHADE.secondDial, 'destination-over');
+                shadow(hourBody, hA, SHADE.hourDial, 'destination-over');
+                shadow(minuteBody, mA, SHADE.minuteDial, 'destination-over');
+
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.globalCompositeOperation = 'destination-in';
+                ctx.beginPath(); ctx.arc(W / 2, W / 2, R * 1.004, 0, Math.PI * 2); ctx.fill();
+                ctx.globalCompositeOperation = 'source-over';
+            }
+
+            let lcMode = 'countdown';
+            let lcActVisible = false;
+            let lcHidden = false;
+            let lcReduced = effectiveReducedMotion();
+            let lcMounted = false;
+            let lcKick = null;
+            let lcSecondTimer = null;
+
+            const countdownEl = document.getElementById('countdown');
+            const wrapEl = document.getElementById('lensClockWrap');
+            const rootEl = document.getElementById('lensClockRoot');
+            const glCanvas = document.getElementById('lensClockGl');
+            const handsCanvas = document.getElementById('lensClockHands');
+            const dateEl = document.getElementById('lensClockDate');
+            const btnCountdown = document.getElementById('clockModeCountdownBtn');
+            const btnLens = document.getElementById('clockModeLensBtn');
+
+            function mountLensClock() {
+                if (lcMounted || !rootEl || !glCanvas || !handsCanvas) return;
+                lcMounted = true;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const size = Math.max(160, Math.round(rootEl.clientWidth || 224));
+                const W = Math.round(size * dpr);
+                glCanvas.width = glCanvas.height = W;
+                handsCanvas.width = handsCanvas.height = W;
+                const R = W * DIAL;
+
+                const layoutDate = () => {
+                    if (!dateEl || !rootEl) return;
+                    const curSize = Math.max(120, Math.round(rootEl.clientWidth || size));
+                    const curR = curSize * DIAL;
+                    dateEl.style.left = `${curSize / 2 + curR * 0.014}px`;
+                    dateEl.style.top = `${curSize / 2 + curR * 0.143}px`;
+                    dateEl.style.height = `${curR * 0.072}px`;
+                    dateEl.style.padding = `0 ${curR * 0.043}px`;
+                    dateEl.style.fontSize = `${curR * 0.0485}px`;
+                    dateEl.style.boxShadow = `0 ${curR * 0.006}px ${curR * 0.03}px rgba(0,0,0,0.45)`;
+                };
+                layoutDate();
+                if (typeof ResizeObserver !== 'undefined') {
+                    new ResizeObserver(layoutDate).observe(rootEl);
+                }
+
+                const want = Math.min(1024, Math.max(512, 2 * R * 1.2));
+                const texN = Math.pow(2, Math.ceil(Math.log2(want)));
+                const source = document.createElement('canvas');
+                paintSource(source, texN);
+
+                let gl = initGL(glCanvas, source);
+                let fallbackDone = false;
+                const hctx = handsCanvas.getContext('2d');
+                glCanvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; fallbackDone = false; });
+                glCanvas.addEventListener('webglcontextrestored', () => { gl = initGL(glCanvas, source); fallbackDone = false; if (lcKick) lcKick(); });
+
+                const hover = { x: 0, y: 0, tx: 0, ty: 0, k: 0, tk: 0 };
+                rootEl.addEventListener('pointermove', (e) => {
+                    if (lcReduced || lcMode !== 'lens') return;
+                    const r = rootEl.getBoundingClientRect();
+                    const scale = r.width * DIAL;
+                    let x = (e.clientX - r.left - r.width / 2) / scale;
+                    let y = (e.clientY - r.top - r.height / 2) / scale;
+                    const l = Math.hypot(x, y);
+                    if (l > 0.98) { x *= 0.98 / l; y *= 0.98 / l; }
+                    if (hover.tk === 0 && hover.k < 0.01) { hover.x = x; hover.y = y; }
+                    hover.tx = x; hover.ty = y; hover.tk = l < 1.1 ? 1 : 0;
+                    if (lcKick) lcKick();
+                });
+                rootEl.addEventListener('pointerleave', () => { hover.tk = 0; });
+
+                let raf = 0, last = 0, parts = null, shownDate = '', shownTime = '';
+                const t0 = performance.now();
+
+                const drawFrame = (now) => {
+                    raf = 0;
+                    if (lcMode !== 'lens' || !lcActVisible || lcHidden) return;
+                    const dt = Math.min(0.1, Math.max(0, (now - (last || now)) / 1000));
+                    last = now;
+                    const ms = Date.now(), key = Math.floor(ms / 1000);
+                    if (!parts || parts.key !== key) parts = partsAt(ms);
+                    const frac = (((ms % 1000) + 1000) % 1000) / 1000;
+                    const sec = lcReduced ? parts.s : (parts.s - 1 + easeOutBack(Math.min(1, (frac * 1000) / 170)));
+                    const minutes = parts.m + (parts.s + frac) / 60;
+                    const hA = ((parts.h % 12) + minutes / 60) * 30;
+                    const mA = minutes * 6, sA = sec * 6;
+                    const tt = `${pad2(parts.h)}:${pad2(parts.m)}`;
+                    if (dateEl && parts.date !== shownDate) { shownDate = parts.date; dateEl.textContent = parts.date; }
+                    if (tt !== shownTime) {
+                        shownTime = tt;
+                        rootEl.setAttribute('aria-label', `Live analog Lens Clock, ${tt}, ${parts.date} IST`);
+                    }
+
+                    const breath = lcReduced ? 0 : 0.5 - 0.5 * Math.cos(((now - t0) / 1000) * ((2 * Math.PI) / 5));
+                    const a = (Math.PI / 2) * (1 - 0.03 * breath);
+                    const tk = lcReduced ? 0 : hover.tk;
+                    hover.k += (tk - hover.k) * (1 - Math.exp(-dt * 7));
+                    hover.x += (hover.tx - hover.x) * (1 - Math.exp(-dt * 10));
+                    hover.y += (hover.ty - hover.y) * (1 - Math.exp(-dt * 10));
+
+                    if (gl) {
+                        const g = gl.gl;
+                        g.viewport(0, 0, W, W); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
+                        g.uniform2f(gl.u.uRes, W, W); g.uniform1f(gl.u.uScale, R);
+                        g.uniform1f(gl.u.uA, a);
+                        g.uniform3f(gl.u.uHover, hover.x, hover.y, 0.3 * hover.k);
+                        g.uniform3f(gl.u.uInk, INK[0], INK[1], INK[2]);
+                        g.uniform1f(gl.u.uTexN, texN);
+                        g.drawArrays(g.TRIANGLES, 0, 3);
+                    } else if (!fallbackDone) {
+                        fallbackDone = true;
+                        paintFallback(glCanvas, source, Math.PI / 2);
+                    }
+                    drawHands(hctx, W, R, hA, mA, sA);
+                    if (!lcReduced || hover.k > 0.001) {
+                        raf = requestAnimationFrame(drawFrame);
+                    }
+                };
+
+                lcKick = () => {
+                    if (lcSecondTimer) { clearInterval(lcSecondTimer); lcSecondTimer = null; }
+                    if (lcMode !== 'lens' || !lcActVisible || lcHidden) {
+                        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+                        return;
+                    }
+                    if (lcReduced) {
+                        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+                        drawFrame(performance.now());
+                        lcSecondTimer = setInterval(() => {
+                            if (lcMode === 'lens' && lcActVisible && !lcHidden) drawFrame(performance.now());
+                        }, 1000);
+                    } else if (!raf) {
+                        last = 0;
+                        raf = requestAnimationFrame(drawFrame);
+                    }
+                };
+                lcKick();
+            }
+
+            function setClockMode(mode) {
+                lcMode = mode === 'lens' ? 'lens' : 'countdown';
+                const isLens = lcMode === 'lens';
+                const mercuryActive = !isLens && typeof window.hasMercuryWebGL2 === 'function' && window.hasMercuryWebGL2();
+                const mercuryWrap = document.getElementById('mercuryClockWrap');
+                if (countdownEl) countdownEl.style.display = (isLens || mercuryActive) ? 'none' : 'block';
+                if (mercuryWrap) {
+                    mercuryWrap.classList.toggle('active', mercuryActive);
+                    mercuryWrap.setAttribute('aria-hidden', String(!mercuryActive));
+                }
+                if (wrapEl) {
+                    wrapEl.classList.toggle('active', isLens);
+                    wrapEl.setAttribute('aria-hidden', String(!isLens));
+                }
+                if (btnCountdown) btnCountdown.setAttribute('aria-pressed', String(!isLens));
+                if (btnLens) btnLens.setAttribute('aria-pressed', String(isLens));
+                const tzNote = document.getElementById('countdownTzNote');
+                if (tzNote && !tzNote.classList.contains('countdown-arrived')) {
+                    tzNote.textContent = isLens ? 'IST · Asia/Kolkata · Live Clock' : 'IST · Asia/Kolkata';
+                }
+                if (typeof window.setMercuryClockMode === 'function') {
+                    window.setMercuryClockMode(isLens ? 'off' : 'on');
+                }
+                if (isLens) {
+                    if (!lcMounted) mountLensClock();
+                    else if (lcKick) lcKick();
+                } else if (lcKick) {
+                    lcKick();
+                }
+            }
+
+            if (btnCountdown) btnCountdown.addEventListener('click', () => { window.tactileSound.playMechanicalClick(); setClockMode('countdown'); });
+            if (btnLens) btnLens.addEventListener('click', () => { window.tactileSound.playMechanicalClick(); setClockMode('lens'); });
+
+            window.setLensClockMode = setClockMode;
+            window.setLensClockActVisible = (v) => { lcActVisible = !!v; if (lcKick) lcKick(); };
+            window.setLensClockHidden = (h) => { lcHidden = !!h; if (lcKick) lcKick(); };
+            window.setLensClockReducedMotion = (r) => { lcReduced = !!r; if (lcKick) lcKick(); };
+        })();
+
+        // ============================================
+        // PART E3: LIQUID MERCURY CLOCK ENGINE (@reacthive port, WebGL2 + SDF)
+        // Default digital countdown mode; gracefully falls back to #countdown grid
+        // ============================================
+        (function setupMercuryClock() {
+            const GW = 150, GH = 210, R = 22, CHARS = '0123456789:', MAX = 12;
+            const MELT_S = 0.9;
+            const TINT = [0x7f / 255, 0xb2 / 255, 0xff / 255]; // #7fb2ff
+            const WEIGHT = 600;
+            const VERT = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+            const FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uRes;
+uniform sampler2D uAtlas;
+uniform int uCount;
+uniform float uX[${MAX}];
+uniform float uW[${MAX}];
+uniform float uY[${MAX}];
+uniform float uFrom[${MAX}];
+uniform float uTo[${MAX}];
+uniform float uMix[${MAX}];
+uniform float uWidth;
+uniform float uHeight;
+uniform float uTime;
+uniform vec2 uPointer;
+uniform float uHeat;
+uniform vec3 uSplash;
+uniform vec3 uTint;
+out vec4 outColor;
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float glyph(float g, vec2 p) {
+  if (p.x < 0.0 || p.x > ${GW}.0 || p.y < 0.0 || p.y > ${GH}.0) return -${R}.0;
+  float v = texture(uAtlas, vec2((g * ${GW}.0 + p.x) / ${GW * CHARS.length}.0, p.y / ${GH}.0)).r;
+  return (v - 0.5) * 2.0 * ${R}.0;
+}
+float field(vec2 q) {
+  for (int i = 0; i < ${MAX}; i++) {
+    if (i >= uCount) break;
+    if (q.x >= uX[i] && q.x < uX[i] + uW[i] && q.y >= uY[i] && q.y < uY[i] + ${GH}.0) {
+      vec2 p = vec2(q.x - uX[i] - (uW[i] - ${GW}.0) * 0.5, q.y - uY[i]);
+      float m = uMix[i];
+      float e = m * m * (3.0 - 2.0 * m);
+      float melt = sin(3.14159 * m);
+      p.y -= melt * 7.0;
+      float a = glyph(uFrom[i], p);
+      float b = glyph(uTo[i], p);
+      return mix(a, b, e) + melt * (5.0 + (noise(p * 0.024 + uTime * 1.2) - 0.5) * 17.0);
+    }
+  }
+  return -${R}.0;
+}
+float height(vec2 q) {
+  float d = field(q);
+  float t = clamp(d / 19.0, 0.0, 1.0);
+  float h = sqrt(1.0 - (1.0 - t) * (1.0 - t));
+  float r = length(q - uPointer);
+  h += uHeat * 0.5 * sin(r * 0.09 - uTime * 6.0) * exp(-r / 170.0) * t;
+  float rs = length(q - uSplash.xy);
+  float age = uSplash.z;
+  h += 0.35 * sin(rs * 0.07 - age * 14.0) * exp(-abs(rs - age * 380.0) / 60.0) * exp(-age * 1.6) * t * step(0.0, age);
+  return h;
+}
+vec3 env(vec3 r) {
+  float y = r.y;
+  vec3 sky = mix(vec3(0.05), vec3(0.95), smoothstep(0.05, 0.75, y));
+  sky += vec3(1.4) * smoothstep(0.82, 0.9, y) * (1.0 - smoothstep(0.96, 1.0, y));
+  vec3 floor_ = mix(vec3(0.02), uTint * 0.55, smoothstep(-0.2, -0.9, y));
+  vec3 c = y > 0.0 ? sky : floor_;
+  c *= mix(vec3(1.0), 0.6 + uTint, 0.55);
+  c += vec3(0.9) * smoothstep(0.7, 0.78, r.x) * (1.0 - smoothstep(0.86, 0.92, r.x)) * smoothstep(-0.4, 0.2, y);
+  c += uTint * 0.5 * smoothstep(0.6, 0.95, -r.x);
+  return c;
+}
+void main() {
+  vec2 fc = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  float s = min(uRes.x * 0.92 / uWidth, uRes.y * 0.78 / uHeight);
+  vec2 origin = (uRes - vec2(uWidth, uHeight) * s) * 0.5;
+  vec2 q = (fc - origin) / s;
+  float d = field(q);
+  float aa = 1.2 / s;
+  float cover = smoothstep(-aa, aa, d);
+  if (cover <= 0.0) { outColor = vec4(0.0); return; }
+  float e = 1.5;
+  float hx = height(q + vec2(e, 0.0)) - height(q - vec2(e, 0.0));
+  float hy = height(q + vec2(0.0, e)) - height(q - vec2(0.0, e));
+  vec3 n = normalize(vec3(-hx * 7.0, hy * 7.0, 1.0));
+  vec3 view = normalize(vec3((fc / uRes - 0.5) * vec2(0.5, -0.3), -1.0));
+  vec3 r = reflect(view, n);
+  vec3 col = env(r);
+  float fres = pow(1.0 - max(0.0, n.z), 2.0);
+  col = mix(col * 0.85, col * 1.2 + uTint * 0.15, fres);
+  col *= 0.55 + 0.45 * smoothstep(0.0, 6.0, d);
+  outColor = vec4(col * cover, cover);
+}`;
+
+            function edt1d(f, n, d, v, z) {
+                let k = 0; v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+                for (let q = 1; q < n; q++) {
+                    let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+                    while (s <= z[k]) { k--; s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]); }
+                    k++; v[k] = q; z[k] = s; z[k + 1] = Infinity;
+                }
+                k = 0;
+                for (let q = 0; q < n; q++) {
+                    while (z[k + 1] < q) k++;
+                    d[q] = (q - v[k]) ** 2 + f[v[k]];
+                }
+            }
+            function edt(grid, w, h) {
+                const n = Math.max(w, h);
+                const f = new Float64Array(n), d = new Float64Array(n);
+                const v = new Int32Array(n), z = new Float64Array(n + 1);
+                for (let x = 0; x < w; x++) {
+                    for (let y = 0; y < h; y++) f[y] = grid[y * w + x];
+                    edt1d(f, h, d, v, z);
+                    for (let y = 0; y < h; y++) grid[y * w + x] = d[y];
+                }
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) f[x] = grid[y * w + x];
+                    edt1d(f, w, d, v, z);
+                    for (let x = 0; x < w; x++) grid[y * w + x] = Math.sqrt(d[x]);
+                }
+            }
+            function buildAtlas(family, weight) {
+                const W = GW * CHARS.length;
+                const c = document.createElement('canvas');
+                c.width = W; c.height = GH;
+                const g = c.getContext('2d', { willReadFrequently: true });
+                g.fillStyle = '#fff';
+                g.textAlign = 'center';
+                g.textBaseline = 'middle';
+                g.font = `${weight} ${GH * 0.78}px ${family}`;
+                [...CHARS].forEach((ch, i) => g.fillText(ch, i * GW + GW / 2, GH / 2 + GH * 0.03));
+                const a = g.getImageData(0, 0, W, GH).data;
+                const inside = new Float64Array(W * GH), outside = new Float64Array(W * GH);
+                for (let i = 0; i < W * GH; i++) {
+                    const on = a[i * 4 + 3] > 127;
+                    inside[i] = on ? 1e20 : 0;
+                    outside[i] = on ? 0 : 1e20;
+                }
+                edt(inside, W, GH);
+                edt(outside, W, GH);
+                const out = new Uint8Array(W * GH);
+                for (let i = 0; i < W * GH; i++) out[i] = Math.max(0, Math.min(255, Math.round((0.5 + (inside[i] - outside[i]) / (2 * R)) * 255)));
+                return out;
+            }
+            const pad2 = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+            const readCountdown = () => {
+                const targetMs = new Date(window.TECHNORITI_TARGET_ISO).getTime();
+                const left = Math.max(0, (targetMs - Date.now()) / 1000);
+                return `${pad2(left / 86400)}:${pad2((left / 3600) % 24)}:${pad2((left / 60) % 60)}:${pad2(left % 60)}`;
+            };
+
+            const wrapEl = document.getElementById('mercuryClockWrap');
+            const canvasEl = document.getElementById('mercuryClockCanvas');
+            const fallbackCd = document.getElementById('countdown');
+
+            let mcAvailable = false;
+            let mcModeOn = true;
+            let mcActVisible = false;
+            let mcHidden = false;
+            let mcReduced = effectiveReducedMotion();
+            let mcMounted = false;
+            let mcWake = null;
+            let mcSchedule = null;
+            let mcClear = null;
+
+            function mountMercury() {
+                if (mcMounted || !wrapEl || !canvasEl) return;
+                mcMounted = true;
+                let gl = null;
+                try { gl = canvasEl.getContext('webgl2', { premultipliedAlpha: true }); } catch { gl = null; }
+                if (!gl) { mcAvailable = false; return; }
+
+                const compile = (type, src) => {
+                    const s = gl.createShader(type);
+                    gl.shaderSource(s, src); gl.compileShader(s);
+                    return s;
+                };
+                const prog = gl.createProgram();
+                gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+                gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+                gl.linkProgram(prog);
+                if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+                    console.warn('MercuryClock shader link failed:', gl.getProgramInfoLog(prog));
+                    mcAvailable = false; return;
+                }
+                gl.useProgram(prog);
+                const buf = gl.createBuffer();
+                gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+                gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+                const loc = gl.getAttribLocation(prog, 'aPos');
+                gl.enableVertexAttribArray(loc);
+                gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+                const where = new Map();
+                const u = (name) => {
+                    if (!where.has(name)) where.set(name, gl.getUniformLocation(prog, name));
+                    return where.get(name);
+                };
+                const tex = gl.createTexture();
+                gl.enable(gl.BLEND);
+                gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+                mcAvailable = true;
+
+                // Show Mercury canvas and hide plain DOM grid fallback
+                wrapEl.classList.add('active');
+                wrapEl.setAttribute('aria-hidden', 'false');
+                if (fallbackCd) fallbackCd.style.display = 'none';
+
+                let ready = false;
+                let slots = [], shown = '';
+                const sync = () => {
+                    const text = readCountdown();
+                    if (text === shown) return;
+                    if (text.length !== shown.length) {
+                        slots = [...text].map((ch) => ({ from: CHARS.indexOf(ch), to: CHARS.indexOf(ch), mix: 1 }));
+                    } else {
+                        [...text].forEach((ch, i) => {
+                            const c = CHARS.indexOf(ch);
+                            const s = slots[i];
+                            if (c !== s.to) {
+                                s.from = s.mix > 0.5 ? s.to : s.from;
+                                s.to = c;
+                                s.mix = mcReduced ? 1 : 0;
+                            }
+                        });
+                    }
+                    shown = text;
+                };
+
+                const layout = () => {
+                    const widths = slots.map((s) => (s.to === 10 ? GW * 0.36 : GW * 0.74));
+                    // Always render 2 sculptural rows (DD:HH / MM:SS) inside the glass card
+                    const rows = slots.length === 11
+                        ? [[0, 1, 2, 3, 4], [6, 7, 8, 9, 10]]
+                        : [slots.map((_, i) => i)];
+                    const rowWidth = rows.map((r) => r.reduce((a, i) => a + widths[i], 0));
+                    const total = Math.max(...rowWidth, 1);
+                    const height = GH * (rows.length === 2 ? 1.98 : 1);
+                    const xs = slots.map(() => -1e5);
+                    const ys = slots.map(() => 0);
+                    rows.forEach((r, k) => {
+                        let x = (total - rowWidth[k]) / 2;
+                        r.forEach((i) => {
+                            xs[i] = x;
+                            ys[i] = k * GH * 0.98;
+                            x += widths[i];
+                        });
+                    });
+                    const cw = canvasEl.clientWidth || 300;
+                    const ch = canvasEl.clientHeight || 190;
+                    const scale = Math.min((cw * 0.92) / total, (ch * 0.78) / height);
+                    return { widths, xs, ys, total, height, scale, ox: (cw - total * scale) / 2, oy: (ch - height * scale) / 2 };
+                };
+
+                const pointer = { x: -1e4, y: -1e4 }, at = { x: -1e4, y: -1e4 };
+                let heat = 0, splash = { x: 0, y: 0, t: -1 }, time = 0, then = performance.now();
+                let raf = 0, running = false, tick = 0;
+
+                const xs = new Float32Array(MAX), ys = new Float32Array(MAX), ws = new Float32Array(MAX);
+                const fr = new Float32Array(MAX), tt = new Float32Array(MAX), mx = new Float32Array(MAX);
+
+                const render = () => {
+                    if (!ready || !slots.length) return;
+                    const l = layout();
+                    slots.forEach((s, i) => {
+                        xs[i] = l.xs[i]; ys[i] = l.ys[i]; ws[i] = l.widths[i];
+                        fr[i] = s.from; tt[i] = s.to; mx[i] = s.mix;
+                    });
+                    gl.uniform2f(u('uRes'), canvasEl.width, canvasEl.height);
+                    gl.uniform1i(u('uCount'), slots.length);
+                    gl.uniform1fv(u('uX'), xs);
+                    gl.uniform1fv(u('uW'), ws);
+                    gl.uniform1fv(u('uY'), ys);
+                    gl.uniform1fv(u('uFrom'), fr);
+                    gl.uniform1fv(u('uTo'), tt);
+                    gl.uniform1fv(u('uMix'), mx);
+                    gl.uniform1f(u('uWidth'), l.total);
+                    gl.uniform1f(u('uHeight'), l.height);
+                    gl.uniform1f(u('uTime'), mcReduced ? 0 : time);
+                    gl.uniform2f(u('uPointer'), at.x, at.y);
+                    gl.uniform1f(u('uHeat'), heat);
+                    gl.uniform3f(u('uSplash'), splash.x, splash.y, mcReduced ? -1 : splash.t);
+                    gl.uniform3fv(u('uTint'), TINT);
+                    gl.bindTexture(gl.TEXTURE_2D, tex);
+                    gl.clearColor(0, 0, 0, 0);
+                    gl.clear(gl.COLOR_BUFFER_BIT);
+                    gl.drawArrays(gl.TRIANGLES, 0, 3);
+                };
+
+                const advance = (dt) => {
+                    time += dt;
+                    slots.forEach((s) => (s.mix = Math.min(1, s.mix + dt / MELT_S)));
+                    const has = pointer.x > -9000;
+                    if (has) {
+                        const k = 1 - Math.exp(-dt * 8);
+                        at.x += (pointer.x - at.x) * k;
+                        at.y += (pointer.y - at.y) * k;
+                    }
+                    heat += ((has && !mcReduced ? 1 : 0) - heat) * (1 - Math.exp(-dt * 3));
+                    if (heat < 0.002 && !has) heat = 0;
+                    if (splash.t >= 0) splash.t += dt;
+                    if (splash.t > 3) splash.t = -1;
+                    return slots.some((s) => s.mix < 1) || heat > 0 || splash.t >= 0;
+                };
+
+                const isLive = () => mcModeOn && mcActVisible && !mcHidden;
+                const frame = () => {
+                    if (!isLive()) { running = false; raf = 0; return; }
+                    const now = performance.now();
+                    const dt = Math.min(0.1, (now - then) / 1000);
+                    then = now;
+                    sync();
+                    const moving = advance(dt);
+                    render();
+                    if (moving) raf = requestAnimationFrame(frame);
+                    else { running = false; raf = 0; }
+                };
+
+                mcWake = () => {
+                    if (!ready || !isLive()) return;
+                    if (mcReduced) { sync(); render(); return; }
+                    if (running) return;
+                    running = true; then = performance.now();
+                    raf = requestAnimationFrame(frame);
+                };
+                mcSchedule = () => {
+                    clearTimeout(tick);
+                    if (!isLive()) return;
+                    tick = window.setTimeout(() => {
+                        const before = shown;
+                        sync();
+                        if (shown !== before && mcWake) mcWake();
+                        mcSchedule();
+                    }, 1000 - (Date.now() % 1000) + 15);
+                };
+                mcClear = () => {
+                    clearTimeout(tick);
+                    if (raf) { cancelAnimationFrame(raf); raf = 0; }
+                    running = false;
+                };
+
+                const resize = () => {
+                    const dpr = Math.min(2, window.devicePixelRatio || 1);
+                    const cw = canvasEl.clientWidth || 0;
+                    const ch = canvasEl.clientHeight || 0;
+                    if (cw < 2 || ch < 2) return;
+                    canvasEl.width = Math.round(cw * dpr);
+                    canvasEl.height = Math.round(ch * dpr);
+                    gl.viewport(0, 0, canvasEl.width, canvasEl.height);
+                    if (!ready) return;
+                    if (mcReduced) render();
+                    else if (mcWake) mcWake();
+                };
+                resize();
+                if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(wrapEl);
+
+                const toLayout = (x, y) => {
+                    const l = layout();
+                    return { x: (x - l.ox) / l.scale, y: (y - l.oy) / l.scale };
+                };
+                wrapEl.addEventListener('pointermove', (e) => {
+                    if (mcReduced || !isLive()) return;
+                    const b = canvasEl.getBoundingClientRect();
+                    const p = toLayout(e.clientX - b.left, e.clientY - b.top);
+                    pointer.x = p.x; pointer.y = p.y;
+                    if (at.x < -9000) Object.assign(at, p);
+                    if (mcWake) mcWake();
+                });
+                wrapEl.addEventListener('pointerleave', () => { pointer.x = -1e4; if (mcWake) mcWake(); });
+                wrapEl.addEventListener('pointerdown', (e) => {
+                    if (mcReduced || !isLive()) return;
+                    const b = canvasEl.getBoundingClientRect();
+                    const p = toLayout(e.clientX - b.left, e.clientY - b.top);
+                    splash = { x: p.x, y: p.y, t: 0 };
+                    if (mcWake) mcWake();
+                });
+
+                const finalizeAtlas = () => {
+                    const data = buildAtlas("'Inter Tight', 'Plus Jakarta Sans', sans-serif", WEIGHT);
+                    gl.bindTexture(gl.TEXTURE_2D, tex);
+                    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+                    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, GW * CHARS.length, GH, 0, gl.RED, gl.UNSIGNED_BYTE, data);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                    ready = true;
+                    sync();
+                    resize();
+                    if (isLive()) { mcWake(); mcSchedule(); }
+                };
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(finalizeAtlas);
+                } else {
+                    finalizeAtlas();
+                }
+            }
+
+            window.hasMercuryWebGL2 = () => mcAvailable;
+            window.setMercuryClockMode = (mode) => {
+                mcModeOn = mode === 'on';
+                if (!mcModeOn) {
+                    if (mcClear) mcClear();
+                } else {
+                    if (!mcMounted) mountMercury();
+                    else if (mcActVisible && !mcHidden) { mcWake(); mcSchedule(); }
+                }
+            };
+            window.setMercuryClockActVisible = (v) => {
+                mcActVisible = !!v;
+                if (mcActVisible && mcModeOn && !mcMounted) mountMercury();
+                if (mcActVisible && mcModeOn && !mcHidden) {
+                    if (mcAvailable && wrapEl) { wrapEl.classList.add('active'); wrapEl.setAttribute('aria-hidden', 'false'); if (fallbackCd) fallbackCd.style.display = 'none'; }
+                    if (mcWake) mcWake();
+                    if (mcSchedule) mcSchedule();
+                } else if (mcClear) {
+                    mcClear();
+                }
+            };
+            window.setMercuryClockHidden = (h) => {
+                mcHidden = !!h;
+                if (mcHidden && mcClear) mcClear();
+                else if (mcActVisible && mcModeOn) { if (mcWake) mcWake(); if (mcSchedule) mcSchedule(); }
+            };
+            window.setMercuryClockReducedMotion = (r) => {
+                mcReduced = !!r;
+                if (mcActVisible && mcModeOn && !mcHidden && mcWake) { mcWake(); mcSchedule(); }
+            };
+        })();
+
+        // ============================================
+        // PART F: CINEMATIC SCROLL-DRIVEN PLAYBACK ENGINE
+        // Design: Ambrel (energy-fibres.md) — fixed stage + eased scroll s
+        // ============================================
+        const cosmicEl = document.getElementById('cosmic-wrapper');
+        const winterEl = document.getElementById('winter-wrapper');
+        const winterGlassEl = winterEl ? winterEl.querySelector('.glass-box') : null;
+        const celEl = document.getElementById('celebration-wrapper');
+        const flashEl = document.getElementById('white-flash');
+        const scrollCueEl = document.getElementById('scrollCue');
+        const railFillEl = document.getElementById('scrollProgressFill');
+        const railDots = Array.from(document.querySelectorAll('.rail-dot'));
+        const yearBadgeEl = document.getElementById('celebrationYearBadge');
+        const celActionsEl = document.getElementById('celebrationActions');
+        const svgNewYearEl = document.getElementById('new-year');
+        const strokeMap = [
+            ['happy-stroke', 0.00, 0.30],
+            ['n-stroke', 0.24, 0.56],
+            ['ew-stroke', 0.36, 0.66],
+            ['y-stroke', 0.48, 0.78],
+            ['ye-stroke', 0.60, 0.84],
+            ['ear-stroke', 0.66, 0.94],
+            ['underline-stroke', 0.86, 1.00]
+        ].map(([id, a, b]) => [document.getElementById(id), a, b]);
+
+        if (celEl) celEl.classList.add('scroll-scrub');
+
+        function getScrollRange() {
+            return Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        }
+        function getGoalSFromWindow() {
+            return clamp01((window.scrollY || window.pageYOffset || 0) / getScrollRange()) * SCROLL_MAX_S;
+        }
+
+        function setAudioAct(act) {
+            if (act === lastAudioAct) return;
+            lastAudioAct = act;
+            const wantCel = act === 3;
+            window.audioState.celebrationStarted = wantCel;
+            const bgAud = document.getElementById('start-audio');
+            const celAud = document.getElementById('celebration-audio');
+            if (wantCel) {
+                if (bgAud) bgAud.pause();
+                if (celAud && !window.audioState.muted) {
+                    try { if (celAud.readyState >= 1 && celAud.paused) celAud.currentTime = 0; } catch {}
+                    celAud.volume = 0.9;
+                    if (typeof window.playActiveTrack === 'function') window.playActiveTrack();
+                }
+            } else {
+                if (celAud) celAud.pause();
+                if (bgAud && !window.audioState.muted && typeof window.playActiveTrack === 'function') {
+                    window.playActiveTrack();
+                }
+            }
+        }
+
+        function applyScrollVisuals(s) {
+            const reduced = effectiveReducedMotion();
+
+            // --- ACT I: COSMIC BLACK HOLE & WORMHOLE ---
+            const cOp = 1 - smoothstep01(2.14, 2.48, s);
+            if (cosmicEl) {
+                cosmicEl.style.opacity = cOp.toFixed(3);
+                cosmicEl.style.visibility = cOp > 0.01 ? 'visible' : 'hidden';
+                cosmicEl.style.pointerEvents = cOp > 0.25 && s < 2.25 ? 'auto' : 'none';
+            }
+            if (blackHoleContainer) {
+                const bhOp = 1 - smoothstep01(1.85, 2.34, s);
+                blackHoleContainer.style.opacity = bhOp.toFixed(3);
+            }
+            if (scrollCueEl) {
+                const cueOp = 1 - clamp01(s / 0.35);
+                scrollCueEl.style.opacity = cueOp.toFixed(3);
+                scrollCueEl.style.visibility = cueOp > 0.02 ? 'visible' : 'hidden';
+            }
+            setOrbitHintVisible(cOp > 0.4 && s < 1.6 && !userOrbiting);
+
+            // Pause/resume Black Hole rAF & tunnel warp speed cleanly
+            if (s < 2.52) {
+                if (window.tunnelApp && window.tunnelApp.tunnel && window.tunnelApp.tunnel.uniforms && window.tunnelApp.tunnel.uniforms.uSpeed) {
+                    window.tunnelApp.tunnel.uniforms.uSpeed.value = reduced ? 0.0 : tunnelSpeedForS(s);
+                }
+                if (!bhDisposed && camera && !userOrbiting && bhBasePos) {
+                    if (s >= 1.85) {
+                        const diveT = smoothstep01(1.85, 2.42, s);
+                        camera.position.set(
+                            lerpVal(bhBasePos.x * 0.62, 0, diveT),
+                            lerpVal(bhBasePos.y * 0.62, 1.2 * (1 - diveT), diveT),
+                            lerpVal(bhBasePos.z * 0.62, 0.25, diveT)
+                        );
+                        camera.lookAt(0, 0, 0);
+                    } else {
+                        const zoom = lerpVal(1.0, 0.62, clamp01(s / 1.85));
+                        const curLen = camera.position.length();
+                        if (curLen > 0.01 && Math.abs(curLen - bhBaseDist * zoom) > 0.02) {
+                            camera.position.setLength(lerpVal(curLen, bhBaseDist * zoom, 0.22));
+                        }
+                    }
+                    if (accretionDisk) accretionDisk.rotation.z = bhDiskBaseZ + s * 0.72;
+                    if (reduced && composer) composer.render(0);
+                }
+                if (!bhDisposed && bhAnimateFn && !reduced && !document.hidden && bhRafId === null) {
+                    bhAnimateFn();
+                }
+            } else {
+                if (bhRafId !== null) { cancelAnimationFrame(bhRafId); bhRafId = null; }
+                if (window.tunnelApp && window.tunnelApp.tunnel && window.tunnelApp.tunnel.uniforms && window.tunnelApp.tunnel.uniforms.uSpeed) {
+                    window.tunnelApp.tunnel.uniforms.uSpeed.value = 0.0;
+                }
+            }
+
+            // Bidirectional Act I kinetic phrases
+            if (targetElement && cOp > 0.02) {
+                const segSize = 0.32;
+                let pIdx = Math.min(phrases.length - 1, Math.floor(Math.max(0, s) / segSize));
+                const wStart = pIdx * segSize;
+                const wEnd = pIdx === phrases.length - 1 ? 2.18 : wStart + segSize;
+                const localT = clamp01((s - wStart) / Math.max(0.01, wEnd - wStart));
+                const fadeIn = pIdx === 0 ? 1 : smoothstep01(0.0, 0.22, localT);
+                const fadeOut = pIdx === phrases.length - 1 ? 1 - smoothstep01(0.75, 1.0, localT) : 1 - smoothstep01(0.78, 1.0, localT);
+                const pOp = fadeIn * fadeOut;
+                if (bhActivePhraseIdx !== pIdx) {
+                    bhActivePhraseIdx = pIdx;
+                    targetElement.textContent = phrases[pIdx].text;
+                }
+                targetElement.style.opacity = pOp.toFixed(3);
+                if (reduced) {
+                    targetElement.style.transform = '';
+                    targetElement.style.filter = '';
+                } else {
+                    const yOff = (1 - fadeIn) * 18 - (1 - fadeOut) * 16;
+                    const blurPx = (1 - pOp) * 6;
+                    targetElement.style.transform = `translate3d(0, ${yOff.toFixed(1)}px, 0)`;
+                    targetElement.style.filter = blurPx > 0.15 ? `blur(${blurPx.toFixed(1)}px)` : '';
+                }
+            }
+
+            // --- WHITE FLASH CROSSFADE (s = 2.16..2.64, suppressed under reduced motion) ---
+            if (flashEl) {
+                if (reduced) {
+                    flashEl.style.opacity = '0';
+                } else {
+                    const dist = Math.abs(s - 2.40);
+                    const f = dist < 0.24 ? Math.pow(1 - dist / 0.24, 2) * 0.85 : 0;
+                    flashEl.style.opacity = f.toFixed(3);
+                }
+            }
+
+            // --- ACT II: SPACEDRIFT CHRONOMETER ---
+            const wIn = smoothstep01(2.24, 2.60, s);
+            const wOut = 1 - smoothstep01(3.92, 4.46, s);
+            const wOp = wIn * wOut;
+            if (winterEl) {
+                winterEl.style.opacity = wOp.toFixed(3);
+                const wVis = wOp > 0.01;
+                winterEl.style.visibility = wVis ? 'visible' : 'hidden';
+                winterEl.style.pointerEvents = wOp > 0.15 && s < 4.30 ? 'auto' : 'none';
+                winterEl.classList.toggle('active', wVis);
+            }
+            if (winterGlassEl) {
+                if (reduced) {
+                    winterGlassEl.style.transform = '';
+                } else {
+                    const yShift = (1 - wIn) * 28 - (1 - wOut) * 24;
+                    const scVal = 0.97 + 0.03 * wOp;
+                    winterGlassEl.style.transform = `translate3d(0, ${yShift.toFixed(1)}px, 0) scale(${scVal.toFixed(3)})`;
+                }
+            }
+            if (s > 2.08) {
+                if (!countdownInitialized) window.initCountdown({ skipAutoCelebrate: false });
+                if (!spaceStartedOnce) {
+                    spaceStartedOnce = true;
+                    window.startSpaceDrift();
+                }
+            }
+            if (typeof window.setSpaceDriftActive === 'function') {
+                window.setSpaceDriftActive(wOp > 0.02);
+            }
+            if (typeof window.setLensClockActVisible === 'function') {
+                window.setLensClockActVisible(wOp > 0.02);
+            }
+            if (typeof window.setMercuryClockActVisible === 'function') {
+                window.setMercuryClockActVisible(wOp > 0.02);
+            }
+
+            // --- ACT III: GRAND CELEBRATION ---
+            const celOp = smoothstep01(3.96, 4.48, s);
+            if (celEl) {
+                const celVis = celOp > 0.01;
+                celEl.style.display = celVis ? 'block' : 'none';
+                celEl.style.opacity = celOp.toFixed(3);
+                celEl.style.pointerEvents = celOp > 0.15 ? 'auto' : 'none';
+                celEl.classList.toggle('active', celVis);
+            }
+            if (s > 3.92) {
+                if (!fwStartedOnce) {
+                    fwStartedOnce = true;
+                    try { if (window.startFireworks) window.startFireworks(); } catch (err) { console.warn('Fireworks start failed:', err); }
+                } else if (typeof window.setFireworksHidden === 'function') {
+                    window.setFireworksHidden(document.hidden || reduced);
+                }
+            } else if (fwStartedOnce && typeof window.setFireworksHidden === 'function') {
+                window.setFireworksHidden(true);
+            }
+
+            // Scroll-scrubbed SVG calligraphy strokes
+            const celProg = reduced ? (s >= 3.98 ? 1 : 0) : clamp01((s - 4.06) / 0.84);
+            for (const [el, a, b] of strokeMap) {
+                if (!el) continue;
+                const local = clamp01((celProg - a) / Math.max(0.01, b - a));
+                el.style.strokeDashoffset = String(Math.round(1000 * (1 - local)));
+            }
+            if (svgNewYearEl) svgNewYearEl.classList.toggle('animate', celOp > 0.02);
+
+            if (yearBadgeEl) {
+                const bOp = reduced ? (s >= 3.98 ? 1 : 0) : smoothstep01(4.20, 4.78, s);
+                yearBadgeEl.style.opacity = bOp.toFixed(3);
+                yearBadgeEl.style.transform = reduced ? 'none' : `translate3d(0, ${(1 - bOp) * 20}px, 0) scale(${0.96 + 0.04 * bOp})`;
+            }
+            if (celActionsEl) {
+                const aOp = reduced ? (s >= 4.0 ? 1 : 0) : smoothstep01(4.36, 4.88, s);
+                celActionsEl.style.opacity = aOp.toFixed(3);
+                const interactive = aOp > 0.35;
+                celActionsEl.style.visibility = interactive ? 'visible' : 'hidden';
+                celActionsEl.style.pointerEvents = interactive ? 'auto' : 'none';
+            }
+
+            // Subtitle rotation lifecycle
+            if (s >= 4.30) {
+                if (!subtitleActive) startCelebrationSubtitleCycle();
+            } else if (s < 4.05 && subtitleActive) {
+                window.stopSubtitleCycle();
+            }
+
+            // --- RAIL & SETTLED ACT ---
+            if (railFillEl) railFillEl.style.transform = `scaleY(${clamp01(s / SCROLL_MAX_S).toFixed(4)})`;
+            const act = s >= 4.0 ? 3 : (s >= 2.25 ? 2 : 1);
+            railDots.forEach((dot) => {
+                dot.setAttribute('aria-current', Number(dot.getAttribute('data-scroll-act')) === act ? 'true' : 'false');
+            });
+            if (act !== lastSettledAct) {
+                lastSettledAct = act;
+                announcePhase(act === 1 ? 'Cosmic intro' : (act === 2 ? 'Countdown to 2027' : 'Happy New Year 2027 celebration'));
+                setAudioAct(act);
+            }
+        }
+        window.applyScrollVisuals = applyScrollVisuals;
+
+        let scrollRafId = null;
+        let lastScrollTs = 0;
+        function scrollTick(now) {
+            if (document.body.classList.contains('modal-open')) {
+                scrollRafId = null;
+                lastScrollTs = 0;
+                return;
+            }
+            const dt = Math.min(80, lastScrollTs ? now - lastScrollTs : 16);
+            lastScrollTs = now;
+            goalScrollS = getGoalSFromWindow();
+            if (effectiveReducedMotion()) {
+                currentScrollS = goalScrollS;
+            } else {
+                currentScrollS += (goalScrollS - currentScrollS) * (1 - Math.exp(-dt / 85));
+                if (Math.abs(goalScrollS - currentScrollS) < 0.002) currentScrollS = goalScrollS;
+            }
+            applyScrollVisuals(currentScrollS);
+            if (Math.abs(goalScrollS - currentScrollS) >= 0.002) {
+                scrollRafId = requestAnimationFrame(scrollTick);
+            } else {
+                scrollRafId = null;
+                lastScrollTs = 0;
+            }
+        }
+        function kickScrollLoop() {
+            if (scrollRafId === null && !document.body.classList.contains('modal-open')) {
+                scrollRafId = requestAnimationFrame(scrollTick);
+            }
+        }
+
+        function scrollToAct(act, focusId) {
+            const targetS = ACT_STOPS[act] ?? 0;
+            const top = Math.round((targetS / SCROLL_MAX_S) * getScrollRange());
+            if (scrollFocusTimer) { clearTimeout(scrollFocusTimer); scrollFocusTimer = null; }
+            const mySeq = ++scrollFocusSeq;
+            const reduced = effectiveReducedMotion();
+            window.scrollTo({ top, behavior: reduced ? 'instant' : 'smooth' });
+            if (reduced) {
+                goalScrollS = currentScrollS = targetS;
+                applyScrollVisuals(currentScrollS);
+            } else {
+                kickScrollLoop();
+            }
+            if (focusId) {
+                scrollFocusTimer = setTimeout(() => {
+                    scrollFocusTimer = null;
+                    if (mySeq !== scrollFocusSeq) return;
+                    if (document.querySelector('.share-modal-overlay.active')) return;
+                    const el = document.getElementById(focusId);
+                    if (el && el.getClientRects().length > 0) el.focus();
+                }, reduced ? 40 : 650);
+            }
+        }
+        window.scrollToTechnoritiAct = scrollToAct;
+
+        railDots.forEach((dot) => {
+            dot.addEventListener('click', () => {
+                const act = Number(dot.getAttribute('data-scroll-act'));
+                if (act >= 1 && act <= 3) {
+                    window.tactileSound.playMechanicalClick();
+                    scrollToAct(act, null);
+                }
+            });
+        });
+
+        window.addEventListener('scroll', kickScrollLoop, { passive: true });
+        window.addEventListener('resize', () => {
+            goalScrollS = getGoalSFromWindow();
+            if (effectiveReducedMotion()) currentScrollS = goalScrollS;
+            applyScrollVisuals(currentScrollS);
+        }, { passive: true });
+
+        // Initial frame render aligned to current scroll position
+        goalScrollS = currentScrollS = getGoalSFromWindow();
+        applyScrollVisuals(currentScrollS);
     </script>
 
     <!-- Fireworks Engine with Particle Physics, Starfields & Twigs -->
@@ -3683,6 +5932,7 @@
 
         const appHeader = document.getElementById('appHeader');
         const appMain = document.getElementById('appMain');
+        const scrollProgressRailEl = document.getElementById('scrollProgressRail');
         const sharePreviewText = document.getElementById('sharePreviewText');
 
         let lastFocusedEl = null;
@@ -3690,7 +5940,8 @@
         let overlayMouseDownTarget = null;
 
         function setBackgroundInert(isInert) {
-            [appHeader, appMain].forEach((el) => {
+            document.body.classList.toggle('modal-open', isInert);
+            [appHeader, appMain, scrollProgressRailEl].forEach((el) => {
                 if (!el) return;
                 try { el.inert = isInert; } catch (err) { /* older browsers */ }
                 if (isInert) el.setAttribute('aria-hidden', 'true');
